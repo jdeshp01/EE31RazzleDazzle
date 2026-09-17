@@ -1,0 +1,12 @@
+Team Rules and Expectations:
+- Verify with other members before committing to main
+- Code in your own branch
+- Be respectful of other people's work
+- Share responsibilities fairly
+- Be responsive to other people's requests to merge to main
+- Be responsive to pull requests (respond in <1 day)
+- Document and leave references to where you get your information
+- Leave comments for other members on your functions
+- Keep members up to date on the progress of your code
+- Write legible code that others can understand
+- Don't create unnecessary mess in the GitHub, keep it organized
