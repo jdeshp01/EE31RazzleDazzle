@@ -1,30 +1,32 @@
 
 #include <Arduino.h>
 
+//function to initialize PWM to the motor, choose channel, pin and number of bits
 void initializeMotor(int pin, int freq, int channel, int bits){
   ledcSetup(channel, freq, bits);
   ledcAttachPin(pin, channel);
 }
+//setup file, initializes the forward and backward channels
 void setup() {
   Serial.begin(115200);
   delay(1000);
-  initializeMotor(8,1000,0,8);
-  initializeMotor(9,1000,1,8);
+  initializeMotor(8,1000,0,8);//forward motor pin 8 on channel 0, 1kHz with 8 bits
+  initializeMotor(9,1000,1,8);//backward motor pin 9 on channel 1, 1kHz with 8 bits
 }
 
-
+//sets motor duty cycle, takes in forward and backward channels as well as number of bits
 void setMotorSpeed(int speed, int channelf, int channelb, int bits){
-  ledcWrite(channelb, 0);
-  ledcWrite(channelf, ((1 << bits)-1)*speed/100);
-  Serial.printf("Speed Changed!");
+  ledcWrite(channelb, 0);//set backward to zero to avoid shorting
+  ledcWrite(channelf, ((1 << bits)-1)*speed/100);//set duty cycle
 }
-
+//loop tests if motor works
 void loop() {
-  setMotorSpeed(30,0,1,8);
+  setMotorSpeed(30,0,1,8);//go forward at 30% speed
   delay(5000);
-  setMotorSpeed(30,1,0,8);
+  setMotorSpeed(30,1,0,8);//go backward at 30% speed
   delay(5000);
 }
+//Websocket code, currently doesn't work
 /*#include <WiFi.h>
 #include <WebSocketsClient.h>
 
