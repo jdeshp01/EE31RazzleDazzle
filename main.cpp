@@ -19,6 +19,11 @@ void setMotorSpeed(int speed, int channelf, int channelb, int bits){
   ledcWrite(channelb, 0);//set backward to zero to avoid shorting
   ledcWrite(channelf, ((1 << bits)-1)*speed/100);//set duty cycle
 }
+//stops motor
+void stopMotor(int channelf, int channelb, int bits){
+  ledcWrite(channelb, 0);//set to zero
+  ledcWrite(channelf, 0);//set to zero
+}
 //loop tests if motor works
 void loop() {
   setMotorSpeed(30,0,1,8);//go forward at 30% speed
