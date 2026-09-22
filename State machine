@@ -5,7 +5,7 @@
 // Vars and settins
 
 const int BUTTON_PIN = 4;
-const int LED_PIN = LED_BUILTIN;
+const int LED_PIN = 5;
 
 const int NUM_STATES = 7;
 
@@ -168,6 +168,7 @@ void stateUpdateLED() {
     }
   }
 }
+
 
 
 // SETUP
