@@ -1,0 +1,206 @@
+#include <Arduino.h>
+
+
+
+// Vars and settins
+
+const int BUTTON_PIN = 4;
+const int LED_PIN = LED_BUILTIN;
+
+const int NUM_STATES = 7;
+
+int currstate = 0;
+
+//Button
+
+volatile bool interrupt = false;
+
+unsigned long lastButtonTime = 0;
+
+const unsigned long releasetime = 200;
+
+//LED
+
+unsigned long lastLedTime = 0;
+
+bool ledOn = false;
+
+int flashesCompleted = 0;
+
+bool waiting = false;
+
+const unsigned long FLASH_TIME = 200;
+
+const unsigned long PATTERN_PAUSE = 1000;
+
+
+// INTERRUPT
+
+
+void IRAM_ATTR buttonISR() {
+  interrupt = true;
+}
+
+
+// Manual State Cycling
+
+
+void nextState() {
+
+  currstate++;
+
+  if (currstate >= NUM_STATES) {
+    currstate = 0;
+  }
+
+  Serial.print("Button changed state to: ");
+  Serial.println(currstate);
+
+  flashesCompleted = 0;
+  waiting = false;
+  ledOn = false;
+
+  digitalWrite(LED_PIN, LOW);
+}
+
+
+/****************
+// Websocket state changes
+
+//
+// not sure how to do websocket connection
+// needs to be able to call the function goToState(x);
+// 
+*****************/
+
+void goToState(int newState) {
+
+  if (newState >= 0 && newState < NUM_STATES) {
+
+    currstate = newState;
+
+    Serial.print("External command changed state to: ");
+    Serial.println(currstate);
+
+    flashesCompleted = 0;
+    waiting = false;
+    ledOn = false;
+
+    digitalWrite(LED_PIN, LOW);
+  }
+}
+
+
+// Button stuff
+
+
+void buttonPush() {
+
+  if (interrupt) {
+
+    interrupt = false;
+
+    unsigned long currentTime = millis(); 
+
+    if (currentTime - lastButtonTime >= releasetime) {
+
+      lastButtonTime = currentTime;
+
+      nextState();
+    }
+  }
+}
+
+
+
+// LED State indications
+
+void stateUpdateLED() {
+
+  unsigned long currentTime = millis();
+
+  int numFlashes = currstate + 1;
+
+
+  if (waiting) {
+
+    if (currentTime - lastLedTime >= PATTERN_PAUSE) {
+
+      waiting = false;
+
+      flashesCompleted = 0;
+
+      lastLedTime = currentTime;
+    }
+
+    return;
+  }
+
+
+  if (currentTime - lastLedTime >= FLASH_TIME) {
+
+    lastLedTime = currentTime;
+
+
+    if (!ledOn) {
+    
+      digitalWrite(LED_PIN, HIGH);
+
+      ledOn = true;
+
+    }
+
+    else {
+
+      digitalWrite(LED_PIN, LOW);
+
+      ledOn = false;
+
+      flashesCompleted++;
+
+
+      if (flashesCompleted >= numFlashes) {
+
+        waiting = true;
+
+        lastLedTime = currentTime;
+      }
+    }
+  }
+}
+
+
+// SETUP
+
+
+void setup() {
+
+  Serial.begin(115200);
+
+  pinMode(LED_PIN, OUTPUT);
+
+  digitalWrite(LED_PIN, LOW);
+
+  pinMode(BUTTON_PIN, INPUT_PULLUP);
+
+
+  attachInterrupt(digitalPinToInterrupt(BUTTON_PIN), buttonISR, FALLING);
+
+
+  Serial.println("ESP32 State Machine Started");
+
+  Serial.println("Initial State: 0");
+}
+
+
+
+// MAIN LOOP
+
+
+void loop() {
+
+  buttonPush();
+
+  stateUpdateLED();
+
+}
