@@ -1,143 +1,128 @@
-
 #include <Arduino.h>
 
-//function to initialize PWM to the motor, choose channel, pin and number of bits
+//Used for measuring ambient light, not tested yet.
+static int ambient;
+
+void initializeIR(){
+  ambient = analogReadMilliVolts(4);
+  Serial.printf("Ambient Voltage: %d\n", ambient);
+}
+
+//initializes motor
 void initializeMotor(int pin, int freq, int channel, int bits){
   ledcSetup(channel, freq, bits);
   ledcAttachPin(pin, channel);
 }
-//setup file, initializes the forward and backward channels
+
+//initializes the two motors as well as the ADC
 void setup() {
   Serial.begin(115200);
   delay(1000);
-  initializeMotor(8,1000,0,8);//forward motor pin 8 on channel 0, 1kHz with 8 bits
-  initializeMotor(9,1000,1,8);//backward motor pin 9 on channel 1, 1kHz with 8 bits
+  initializeMotor(8,1000,0,8);
+  initializeMotor(9,1000,1,8);
+  initializeMotor(10, 1000, 2, 8);
+  initializeMotor(11, 1000, 3, 8);
+  analogReadResolution(12);
+  analogSetPinAttenuation(5, ADC_0db);
 }
 
-//sets motor duty cycle, takes in forward and backward channels as well as number of bits
+
+//puts the motors on the same PWM channel for synchronous operation
+void syncMotors(){
+  ledcDetachPin(10);
+  ledcDetachPin(11);
+  ledcAttachPin(10,0);
+  ledcAttachPin(11,1);
+}
+
+//puts the motors on their separate PWM channels for asynchronous operation
+void unsyncMotors(){
+  ledcDetachPin(10);
+  ledcDetachPin(11);
+  ledcAttachPin(10,2);
+  ledcAttachPin(11,3);
+}
+
+//sets motor speed
 void setMotorSpeed(int speed, int channelf, int channelb, int bits){
-  ledcWrite(channelb, 0);//set backward to zero to avoid shorting
-  ledcWrite(channelf, ((1 << bits)-1)*speed/100);//set duty cycle
-}
-//stops motor
-void stopMotor(int channelf, int channelb, int bits){
-  ledcWrite(channelb, 0);//set to zero
-  ledcWrite(channelf, 0);//set to zero
-}
-//loop tests if motor works
-void loop() {
-  setMotorSpeed(30,0,1,8);//go forward at 30% speed
-  delay(5000);
-  setMotorSpeed(30,1,0,8);//go backward at 30% speed
-  delay(5000);
-}
-//Websocket code, currently doesn't work
-/*#include <WiFi.h>
-#include <WebSocketsClient.h>
-
-#include <esp32_secrets.h>
-
-// Network Configuration
-// Update to tufts_eecs and network password
-const char* WIFI_SSID = SECRET_SSID;
-const char* WIFI_PASSWORD = SECRET_PASS;
-
-const char* SERVER_IP = "10.5.9.24";  // IP of server ESP32
-const uint16_t SERVER_PORT = 80;
-const char* SERVER_PATH = "/ws";
-
-const char* CLIENT_ID = "DJKP12345678";
-
-WebSocketsClient webSocket;
-
-bool authenticated = false;
-unsigned long lastSendTime = 0;
-
-void webSocketEvent(
-  WStype_t type,
-  uint8_t* payload,
-  size_t length
-) {
-  switch (type) {
-    case WStype_CONNECTED:
-      Serial.println("Connected to WebSocket server");
-
-      // First message must be an approved ID!
-      webSocket.sendTXT(CLIENT_ID);
-      break;
-
-    case WStype_TEXT: {
-      String message;
-
-      for (size_t i = 0; i < length; i++) {
-        message += (char)payload[i];
-      }
-
-      Serial.print("Received: ");
-      Serial.println(message);
-
-      if (message.indexOf("\"authenticated\"") >= 0 &&
-          message.indexOf("\"ok\"") >= 0) {
-        authenticated = true;
-        Serial.println("Client authenticated");
-      }
-
-      if (message.indexOf("\"error\"") >= 0) {
-        authenticated = false;
-        Serial.println("Authentication failed");
-      }
-
-      break;
-    }
-
-    case WStype_DISCONNECTED:
-      authenticated = false;
-      Serial.println("Disconnected");
-      break;
-
-    case WStype_ERROR:
-      Serial.println("WebSocket error");
-      break;
-
-    default:
-      break;
-  }
+  ledcWrite(channelb, 0);
+  ledcWrite(channelf, ((1 << bits)-1)*speed/100);
 }
 
-void setup() {
-  Serial.begin(115200);
-
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-
-  while (WiFi.status() != WL_CONNECTED) {
-    delay(500);
-    Serial.print(".");
-  }
-
-  Serial.println();
-  Serial.println("Wi-Fi connected");
-
-  webSocket.begin(
-    SERVER_IP,
-    SERVER_PORT,
-    SERVER_PATH
-  );
-
-  webSocket.onEvent(webSocketEvent);
-  webSocket.setReconnectInterval(5000);
-  webSocket.enableHeartbeat(15000, 3000, 2);
+void driveForward(int speed){
+  syncMotors();
+  setMotorSpeed(speed,0,1,8);
 }
+
+void driveBackward(int speed){
+  syncMotors();
+  setMotorSpeed(speed,1,0,8);
+}
+
+void stopMotor(){
+  driveForward(0);
+}
+
+void spinright(int speed){
+  unsyncMotors();
+  setMotorSpeed(speed,1,0,8);
+  setMotorSpeed(speed,2,3,8);
+
+}
+
+void spinleft(int speed){
+  unsyncMotors();
+  setMotorSpeed(speed,0,1,8);
+  setMotorSpeed(speed,3,2,8);
+}
+
+void turn(int speed1, int speed2){//left if speed1>speed2, right if speed2<speed1
+  unsyncMotors();
+  setMotorSpeed(speed1,0,1,8);
+  setMotorSpeed(speed2,2,3,8);
+}
+
+
 
 void loop() {
-  webSocket.loop();
-
-  if (authenticated &&
-      millis() - lastSendTime >= 5000) {
-    lastSendTime = millis();
-    // what do you want to send?
-    char* myMessage = "???";
-    webSocket.sendTXT(
-      myMessage
-    );
+  /*delay(1000);
+  spinleft(50);
+  delay(1000);
+  spinright(50);
+  delay(1000);
+  turn(50,30);
+  delay(1000);
+  turn(30,50);
+  delay(1000);
+  stopMotor();
+  delay(1000);
+  driveBackward(50);
+  delay(1000);
+  driveForward(50);
+  delay(200);
+  stopMotor();*/
+  ambient = 110;
+  driveForward(40);
+  int count = 0;
+  bool enable = false;
+  while(true){
+  delay(50);
+  int x1 = analogReadMilliVolts(5);
+  int x2 = analogReadMilliVolts(5);
+  int x3 = analogReadMilliVolts(5);
+  int x4 = analogReadMilliVolts(5);
+  int x = (x1+x2+x3+x4) >> 2; //digital LPF
+  Serial.printf("Voltage: %d\n", x);
+  if(x < 120 & !enable){
+    enable = true;
+    Serial.printf("Enabled!\n");
+    delay(100)//not tested, but I need to check the ambient light levels
+    initializeIR();//when the ADC starts up, it starts in the mid-range values and then eventually comes back down, not sure why
   }
-}*/
+  if(x > ambient + 20 & enable){ //tested when hardcoded, not for ambient
+    Serial.printf("Voltage: %d\n", x);
+      stopMotor();
+  }
+  }
+}
+
