@@ -1,20 +1,11 @@
+
 #include <Arduino.h>
 
-//Used for measuring ambient light, not tested yet.
-static int ambient;
 
-void initializeIR(){
-  ambient = analogReadMilliVolts(4);
-  Serial.printf("Ambient Voltage: %d\n", ambient);
-}
-
-//initializes motor
 void initializeMotor(int pin, int freq, int channel, int bits){
   ledcSetup(channel, freq, bits);
   ledcAttachPin(pin, channel);
 }
-
-//initializes the two motors as well as the ADC
 void setup() {
   Serial.begin(115200);
   delay(1000);
@@ -26,8 +17,6 @@ void setup() {
   analogSetPinAttenuation(5, ADC_0db);
 }
 
-
-//puts the motors on the same PWM channel for synchronous operation
 void syncMotors(){
   ledcDetachPin(10);
   ledcDetachPin(11);
@@ -35,7 +24,6 @@ void syncMotors(){
   ledcAttachPin(11,1);
 }
 
-//puts the motors on their separate PWM channels for asynchronous operation
 void unsyncMotors(){
   ledcDetachPin(10);
   ledcDetachPin(11);
@@ -43,7 +31,6 @@ void unsyncMotors(){
   ledcAttachPin(11,3);
 }
 
-//sets motor speed
 void setMotorSpeed(int speed, int channelf, int channelb, int bits){
   ledcWrite(channelb, 0);
   ledcWrite(channelf, ((1 << bits)-1)*speed/100);
@@ -85,25 +72,8 @@ void turn(int speed1, int speed2){//left if speed1>speed2, right if speed2<speed
 
 
 void loop() {
-  /*delay(1000);
-  spinleft(50);
-  delay(1000);
-  spinright(50);
-  delay(1000);
-  turn(50,30);
-  delay(1000);
-  turn(30,50);
-  delay(1000);
-  stopMotor();
-  delay(1000);
-  driveBackward(50);
-  delay(1000);
-  driveForward(50);
-  delay(200);
-  stopMotor();*/
-  ambient = 110;
+  int ambient = 110;
   driveForward(40);
-  int count = 0;
   bool enable = false;
   while(true){
   delay(50);
@@ -111,18 +81,25 @@ void loop() {
   int x2 = analogReadMilliVolts(5);
   int x3 = analogReadMilliVolts(5);
   int x4 = analogReadMilliVolts(5);
-  int x = (x1+x2+x3+x4) >> 2; //digital LPF
+  int x = (x1+x2+x3+x4) >> 2;
   Serial.printf("Voltage: %d\n", x);
-  if(x < 120 & !enable){
+  Serial.printf("Ambient Voltage: %d\n", ambient);
+  if(x4-x1 <= 3 && x1-x4 <= 3 && !enable){
+    ambient = x;
     enable = true;
     Serial.printf("Enabled!\n");
-    delay(100)//not tested, but I need to check the ambient light levels
-    initializeIR();//when the ADC starts up, it starts in the mid-range values and then eventually comes back down, not sure why
   }
-  if(x > ambient + 20 & enable){ //tested when hardcoded, not for ambient
+  else if(x > ambient + 20 && enable){
     Serial.printf("Voltage: %d\n", x);
-      stopMotor();
-  }
+    Serial.printf("Ambient Voltage: %d\n", ambient);
+    stopMotor();
+    while(true){
+    delay(1000);
+    Serial.printf("STOPPED!\n");
+    Serial.printf("Voltage: %d\n", x);
+    Serial.printf("Ambient Voltage: %d\n", ambient);
+    }
+    }
   }
 }
 
