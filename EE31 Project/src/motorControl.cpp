@@ -1,23 +1,126 @@
 #include <Arduino.h>
-#include <WebSocketsClient.h>
-#include <Adafruit_NeoPixel.h>
+#include "Pins.h"
 
-//function to initialize PWM to the motor, choose channel, pin and number of bits
-void initializeMotor(int pin, int channel, int freq, int resolution_bits){
-    ledcSetup(channel, freq, resolution_bits); 
-    ledcAttachPin(pin, channel);
+#define RESOLUTION_BITS                 8
+#define LEFT_MOTOR_FORWARD_CHANNEL      0
+#define LEFT_MOTOR_BACKWARD_CHANNEL     1
+#define RIGHT_MOTOR_FORWARD_CHANNEL     2
+#define RIGHT_MOTOR_BACKWARD_CHANNEL    3
+
+
+static const int8_t COUNT_TABLE[16] = {
+     0, +1, -1,  0, // 00 00, 00 01, 00 10, 00 11
+    -1,  0,  0, +1, // 01 00, 01 01, 01 10, 01 11
+    +1,  0,  0, -1, // 10 00, 10 01, 10 10, 10 11
+     0, -1, +1,  0  // 11 00, 11 01, 11 10, 11 11
+};
+
+static volatile int leftCount  = 0;
+static volatile int rightCount = 0;
+static volatile uint8_t leftPrevAB  = 0;
+static volatile uint8_t rightPrevAB = 0;
+
+void IRAM_ATTR leftMotorISR()
+{
+    uint8_t leftCurrAB = (digitalRead(LEFT_MOTOR_SIGNAL_A) << 1) | digitalRead(LEFT_MOTOR_SIGNAL_B);
+    leftCount += COUNT_TABLE[(leftPrevAB << 2) | leftCurrAB] * -1;
+    leftPrevAB = leftCurrAB;
 }
 
-//sets motor duty cycle, takes in forward and backward channels as well as number of bits
-// total counter is equal to 2^res_bits. ex: res_bits = 2, total counter = 4, ranges from 0-3. 4-1=3. Duty cycles maxes out at 3. 
-// speed (0 to 100)
-void setMotorSpeed(int speed, int channel_driving, int channel_idle, int resolution_bits){
-    ledcWrite(channel_idle, 0);//set backward to zero to avoid shorting
-    ledcWrite(channel_driving, ((1 << resolution_bits) - 1) * speed/100);//set duty cycle
+void IRAM_ATTR rightMotorISR()
+{
+    uint8_t rightCurrAB = (digitalRead(RIGHT_MOTOR_SIGNAL_A) << 1) | digitalRead(RIGHT_MOTOR_SIGNAL_B);
+    rightCount += COUNT_TABLE[(rightPrevAB << 2) | rightCurrAB];
+    rightPrevAB = rightCurrAB;
 }
 
-//stops motor
-void stopMotor(int channel1, int channel2){
-    ledcWrite(channel1, 0);//set to zero
-    ledcWrite(channel2, 0);//set to zero
+void motorSetup()
+{
+    // 4 PWM output pins to H-Bridge
+    // 4 PWM outputs from H-Bridge to M1 and M2 for each encoder.
+    ledcSetup(LEFT_MOTOR_FORWARD_CHANNEL, 1000, RESOLUTION_BITS);
+    ledcAttachPin(LEFT_MOTOR_FORWARD_PIN, LEFT_MOTOR_FORWARD_CHANNEL);
+
+    ledcSetup(LEFT_MOTOR_BACKWARD_CHANNEL, 1000, RESOLUTION_BITS);
+    ledcAttachPin(LEFT_MOTOR_BACKWARD_PIN, LEFT_MOTOR_BACKWARD_CHANNEL);
+
+    ledcSetup(RIGHT_MOTOR_FORWARD_CHANNEL, 1000, RESOLUTION_BITS);
+    ledcAttachPin(RIGHT_MOTOR_FORWARD_PIN, RIGHT_MOTOR_FORWARD_CHANNEL);
+
+    ledcSetup(RIGHT_MOTOR_BACKWARD_CHANNEL, 1000, RESOLUTION_BITS);
+    ledcAttachPin(RIGHT_MOTOR_BACKWARD_PIN, RIGHT_MOTOR_BACKWARD_CHANNEL);
+
+    // Pins for encoder. Encoder outputs are push-pull, so no pull-ups are needed.
+    pinMode(LEFT_MOTOR_SIGNAL_A,  INPUT);
+    pinMode(LEFT_MOTOR_SIGNAL_B,  INPUT);
+    pinMode(RIGHT_MOTOR_SIGNAL_A, INPUT);
+    pinMode(RIGHT_MOTOR_SIGNAL_B, INPUT);
+
+    // // Both channels on CHANGE = full 4x quadrature decoding.
+    attachInterrupt(digitalPinToInterrupt(LEFT_MOTOR_SIGNAL_A),  leftMotorISR,  CHANGE);
+    attachInterrupt(digitalPinToInterrupt(LEFT_MOTOR_SIGNAL_B),  leftMotorISR,  CHANGE);
+    attachInterrupt(digitalPinToInterrupt(RIGHT_MOTOR_SIGNAL_A), rightMotorISR, CHANGE);
+    attachInterrupt(digitalPinToInterrupt(RIGHT_MOTOR_SIGNAL_B), rightMotorISR, CHANGE);
+
+    leftPrevAB  = (digitalRead(LEFT_MOTOR_SIGNAL_A)  << 1) | digitalRead(LEFT_MOTOR_SIGNAL_B);
+    rightPrevAB = (digitalRead(RIGHT_MOTOR_SIGNAL_A) << 1) | digitalRead(RIGHT_MOTOR_SIGNAL_B);
+    leftCount = 0;
+    rightCount = 0;
+}
+
+// Signed speeds, -100..100 (positive = forward)
+void setMotors(int leftSpeed, int rightSpeed)
+{
+    if (leftSpeed > 100) leftSpeed = 100;
+    else if (leftSpeed < -100) leftSpeed = -100;
+    if (rightSpeed > 100) rightSpeed = 100;
+    else if (rightSpeed < -100) rightSpeed = -100;
+
+    ledcWrite(LEFT_MOTOR_FORWARD_CHANNEL,   leftSpeed  > 0 ? ((((1 << RESOLUTION_BITS) - 1) * leftSpeed)   / 100) : 0);
+    ledcWrite(LEFT_MOTOR_BACKWARD_CHANNEL,  leftSpeed  < 0 ? ((((1 << RESOLUTION_BITS) - 1) * -leftSpeed)  / 100) : 0);
+    ledcWrite(RIGHT_MOTOR_FORWARD_CHANNEL,  rightSpeed > 0 ? ((((1 << RESOLUTION_BITS) - 1) * rightSpeed)  / 100) : 0);
+    ledcWrite(RIGHT_MOTOR_BACKWARD_CHANNEL, rightSpeed < 0 ? ((((1 << RESOLUTION_BITS) - 1) * -rightSpeed) / 100) : 0);
+}
+
+float rotation_distance = 60 * 3.14f; // Rotation distance in mm. 
+int leftTargetSpeed, rightTargetSpeed;
+int adjust = 0;
+
+void motorTargetSpeed(int leftSpeed, int rightSpeed) {
+    leftTargetSpeed = leftSpeed;
+    rightTargetSpeed = rightSpeed;
+    adjust = 0;
+    setMotors(leftSpeed, rightSpeed);
+}
+
+void motorLoop() {
+    Serial.print("Left Count: ");
+    Serial.println(leftCount);
+    Serial.print("Right Count: ");
+    Serial.println(rightCount);
+
+    int diff = leftTargetSpeed - rightTargetSpeed;
+
+    int prevLeftCount = leftCount;
+    for (int i=0; i<100; i++);
+    int currLeftCount = leftCount;
+
+    int prevRightCount = rightCount;
+    for (int i=0; i<100; i++);
+    int currRightCount = rightCount;
+
+    int diffLeftCount = currLeftCount - prevLeftCount;
+    int diffRightCount = currRightCount - prevRightCount;
+
+    int countDiff = diffLeftCount - diffRightCount;
+
+    if (countDiff > 5) {
+        adjust++;
+        setMotors(leftTargetSpeed, rightTargetSpeed + adjust);
+    } else if (countDiff < -5) {
+        adjust--;
+        setMotors(leftTargetSpeed, rightTargetSpeed + adjust);
+    } else {
+        adjust = 0;
+    }
 }
