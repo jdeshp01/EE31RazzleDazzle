@@ -5,7 +5,7 @@
 
 #define NUM_STATES  7
 
-int currstate = 0;
+static int currstate = 0;
 volatile bool interrupt = false;
 unsigned long lastButtonTime = 0;
 const unsigned long releasetime = 200;
@@ -47,42 +47,46 @@ void stateMachineSetup()
 
 void stateMachineLoop() 
 {
-    Serial.print("State: ");
-    Serial.println(currstate);
-
+    //Serial.print("State: ");
+    //Serial.println(currstate);
     switch (currstate) {
         case 0: // Red
             strip.setPixelColor(0, strip.Color(255, 0, 0));
-
+            motorStop();
             break;
+
         case 1: // Orange
             strip.setPixelColor(0, strip.Color(255, 127, 0));
-
+            motorForward(30);
             break;
+
         case 2: // Yellow
             strip.setPixelColor(0, strip.Color(255, 255, 0));
-
+            motorForward(-30);
             break;
+
         case 3: // Green
             strip.setPixelColor(0, strip.Color(0, 255, 0));
-
+            motorSpin(30, 0);
             break;
+
         case 4: // Blue
             strip.setPixelColor(0, strip.Color(0, 0, 255));
-
+            motorSpin(30, 1);
             break;
+
         case 5: // Indigo
             strip.setPixelColor(0, strip.Color(75, 0, 130));
-
+            motorTurn(60, 30);
             break;
+
         case 6: // Violet
             strip.setPixelColor(0, strip.Color(148, 0, 211));
+            motorTurn(30, 60);
+            break;
 
-            break;
         default:
-            // Optional: Turn off or handle out-of-range states
             strip.setPixelColor(0, strip.Color(0, 0, 0));
-            break;
+            motorStop();
     }
-    strip.show();
 }

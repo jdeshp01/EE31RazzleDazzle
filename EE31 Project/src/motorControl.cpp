@@ -19,6 +19,7 @@ static volatile int leftCount  = 0;
 static volatile int rightCount = 0;
 static volatile uint8_t leftPrevAB  = 0;
 static volatile uint8_t rightPrevAB = 0;
+static volatile bool motorCorrection;
 
 void IRAM_ATTR leftMotorISR()
 {
@@ -56,7 +57,7 @@ void motorSetup()
     pinMode(RIGHT_MOTOR_SIGNAL_A, INPUT);
     pinMode(RIGHT_MOTOR_SIGNAL_B, INPUT);
 
-    // // Both channels on CHANGE = full 4x quadrature decoding.
+    // Both channels on CHANGE = full 4x quadrature decoding.
     attachInterrupt(digitalPinToInterrupt(LEFT_MOTOR_SIGNAL_A),  leftMotorISR,  CHANGE);
     attachInterrupt(digitalPinToInterrupt(LEFT_MOTOR_SIGNAL_B),  leftMotorISR,  CHANGE);
     attachInterrupt(digitalPinToInterrupt(RIGHT_MOTOR_SIGNAL_A), rightMotorISR, CHANGE);
@@ -69,7 +70,7 @@ void motorSetup()
 }
 
 // Signed speeds, -100..100 (positive = forward)
-void setMotors(int leftSpeed, int rightSpeed)
+static void setMotors(int leftSpeed, int rightSpeed)
 {
     if (leftSpeed > 100) leftSpeed = 100;
     else if (leftSpeed < -100) leftSpeed = -100;
@@ -83,44 +84,71 @@ void setMotors(int leftSpeed, int rightSpeed)
 }
 
 float rotation_distance = 60 * 3.14f; // Rotation distance in mm. 
-int leftTargetSpeed, rightTargetSpeed;
-int adjust = 0;
+static int leftTargetSpeed, rightTargetSpeed;
+float pwmAdjust = 0;
 
-void motorTargetSpeed(int leftSpeed, int rightSpeed) {
+static void motorTargetSpeed(int leftSpeed, int rightSpeed) 
+{
     leftTargetSpeed = leftSpeed;
     rightTargetSpeed = rightSpeed;
-    adjust = 0;
+    pwmAdjust = 0;
     setMotors(leftSpeed, rightSpeed);
 }
 
-void motorLoop() {
-    Serial.print("Left Count: ");
-    Serial.println(leftCount);
-    Serial.print("Right Count: ");
-    Serial.println(rightCount);
+static const float KP = 0.6f;
 
-    int diff = leftTargetSpeed - rightTargetSpeed;
+void motorLoop() 
+{
+    if (!motorCorrection) return;
 
-    int prevLeftCount = leftCount;
-    for (int i=0; i<100; i++);
-    int currLeftCount = leftCount;
+    static uint32_t prevMs = 0;
+    uint32_t currMs = millis();
+    if ((currMs - prevMs) < 50) {
+        // Serial.print("Left count: ");
+        // Serial.println(leftCount);
+        // Serial.print("Right count: ");
+        // Serial.println(rightCount);
+        return;   // Only adjuts every 50ms
+    }
+    prevMs = currMs;
 
-    int prevRightCount = rightCount;
-    for (int i=0; i<100; i++);
+    static int prevLeftCount = 0;
+    static int prevRightCount = 0;
+
+    int currLeftCount  = leftCount;
     int currRightCount = rightCount;
 
-    int diffLeftCount = currLeftCount - prevLeftCount;
-    int diffRightCount = currRightCount - prevRightCount;
+    int dl = currLeftCount - prevLeftCount;
+    int dr = currRightCount - prevRightCount;
 
-    int countDiff = diffLeftCount - diffRightCount;
+    prevLeftCount = currLeftCount;
+    prevRightCount = currRightCount;
 
-    if (countDiff > 5) {
-        adjust++;
-        setMotors(leftTargetSpeed, rightTargetSpeed + adjust);
-    } else if (countDiff < -5) {
-        adjust--;
-        setMotors(leftTargetSpeed, rightTargetSpeed + adjust);
-    } else {
-        adjust = 0;
-    }
+    int error = abs(dl) - abs(dr);        // error > 0 means left is faster
+    pwmAdjust += KP * error;                 
+
+    int dir = (rightTargetSpeed >= 0) ? 1 : -1; // speedup & slowdown properly when moving in either direction
+    setMotors(leftTargetSpeed, rightTargetSpeed + dir * (int)pwmAdjust);
 }
+
+void motorStop() {
+    motorTargetSpeed(0, 0);
+    motorCorrection = false;
+}
+
+void motorForward(int speed) {
+    motorTargetSpeed(speed, speed);
+    motorCorrection = true;
+}
+
+// dir: 0 = CW, 1 = CCW
+void motorSpin(int speed, bool dir) {
+    motorTargetSpeed(dir ? -speed:speed, dir ? speed:-speed);
+    motorCorrection = true;
+}
+
+void motorTurn(int leftSpeed, int rightSpeed) {
+    motorTargetSpeed(leftSpeed, rightSpeed);
+    motorCorrection = false;
+}
+
