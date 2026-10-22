@@ -1,14 +1,10 @@
 #include <Arduino.h>
 #include <WebSocketsClient.h>
 #include <Adafruit_NeoPixel.h>
-#include "MotorControl.h"
+#include "Functions.h"
 
 
-void webSocketSetup();
-void webSocketEvent(WStype_t type, uint8_t* payload, size_t length);
-void webSocketLoop();
-void stateMachineSetup();
-void stateMachineLoop();
+
 
 
 //setup file, initializes the forward and backward channels
@@ -19,20 +15,21 @@ void setup()
     webSocketSetup();
     stateMachineSetup();
     motorSetup();
+    //sensorSetup();
     
     delay(5000);
     motorForward(30);
 
     // ir sensor
-    analogReadResolution(12);
-    analogSetPinAttenuation(5, ADC_0db);
+    //analogReadResolution(12);
+    //analogSetPinAttenuation(5, ADC_0db);
 }
 
 //loop tests if motor works
 void loop() 
 {
-    webSocketLoop();
-    stateMachineLoop();
+    //webSocketLoop();
+    //stateMachineLoop();
     motorLoop();
 
     // int ambient = 110;

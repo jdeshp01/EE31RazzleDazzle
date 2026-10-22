@@ -1,6 +1,7 @@
 #include <Arduino.h> 
 #include <WiFi.h>
 #include <WebSocketsClient.h>
+#include "Functions.h"
 #include "esp32_secrets.h"
 
 // Network Configuration
@@ -15,9 +16,9 @@ const char* CLIENT_ID = "DJKP12345678";
 WebSocketsClient webSocket;
 bool authenticated = false;
 unsigned long lastSendTime = 0;
-void stateMachineMoveState(int newState);
 
 void webSocketEvent(WStype_t type, uint8_t* payload, size_t length);
+
 
 void webSocketSetup()
 {
@@ -49,19 +50,12 @@ void webSocketLoop()
     {
         lastSendTime = millis();
 
-        char myMessage[6];
-        myMessage[0] = 'D';
-        myMessage[1] = 'J';
-        myMessage[2] = 'K';
-        myMessage[3] = 'P';
+        char myMessage[6] = "DJKP0";
+        myMessage[4] = count + '0';
 
-        myMessage[4] = '0' + count;
-        myMessage[5] = '\0';
-
-        Serial.print("Transmitted: ");
-        Serial.println(myMessage);
+        //Serial.print("Transmitted: ");
+        //Serial.println(myMessage);
         webSocket.sendTXT(myMessage);
-
         count++;
     }
 }
@@ -88,11 +82,9 @@ void webSocketEvent(WStype_t type, uint8_t* payload, size_t length)
             which should be a number, and move to that state. */
             //Serial.println(message[0]);
             if (message.indexOf("DJKP") != -1) {
-                Serial.print("Received: ");
-                Serial.println(message);
-
+                //Serial.print("Received: ");
+                //Serial.println(message);
                 char c = message[message.length()-3];
-
                 if (c >= '0' && c <= '6') {
                     int value = c - 48;
                     stateMachineMoveState(value);
@@ -127,16 +119,5 @@ void webSocketEvent(WStype_t type, uint8_t* payload, size_t length)
 
 void webSocketSendCommand(int state) 
 {
-    char myMessage[6];
-    myMessage[0] = 'D';
-    myMessage[1] = 'J';
-    myMessage[2] = 'K';
-    myMessage[3] = 'P';
 
-    myMessage[4] = '0' + state;
-    myMessage[5] = '\0';
-
-    Serial.print("Transmitted: ");
-    Serial.println(myMessage);
-    webSocket.sendTXT(myMessage);
 }

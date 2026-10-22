@@ -1,5 +1,6 @@
 #include <Arduino.h>
 #include "Pins.h"
+#include "Functions.h"
 
 #define RESOLUTION_BITS                 8
 #define LEFT_MOTOR_FORWARD_CHANNEL      0
@@ -19,7 +20,12 @@ static volatile int leftCount  = 0;
 static volatile int rightCount = 0;
 static volatile uint8_t leftPrevAB  = 0;
 static volatile uint8_t rightPrevAB = 0;
-static volatile bool motorCorrection;
+static volatile bool motorCorrection = true;
+static const float KP = 0.6f;
+static int leftTargetSpeed, rightTargetSpeed;
+
+static float rotation_distance = 60 * 3.14f; // Rotation distance in mm. 
+
 
 void IRAM_ATTR leftMotorISR()
 {
@@ -72,7 +78,7 @@ void motorSetup()
 // Signed speeds, -100..100 (positive = forward)
 static void setMotors(int leftSpeed, int rightSpeed)
 {
-    if (leftSpeed > 100) leftSpeed = 100;
+    if (leftSpeed > 255) leftSpeed = 100;
     else if (leftSpeed < -100) leftSpeed = -100;
     if (rightSpeed > 100) rightSpeed = 100;
     else if (rightSpeed < -100) rightSpeed = -100;
@@ -83,72 +89,82 @@ static void setMotors(int leftSpeed, int rightSpeed)
     ledcWrite(RIGHT_MOTOR_BACKWARD_CHANNEL, rightSpeed < 0 ? ((((1 << RESOLUTION_BITS) - 1) * -rightSpeed) / 100) : 0);
 }
 
-float rotation_distance = 60 * 3.14f; // Rotation distance in mm. 
-static int leftTargetSpeed, rightTargetSpeed;
-float pwmAdjust = 0;
-
 static void motorTargetSpeed(int leftSpeed, int rightSpeed) 
 {
     leftTargetSpeed = leftSpeed;
     rightTargetSpeed = rightSpeed;
-    pwmAdjust = 0;
+    //pwmAdjust = 0;
     setMotors(leftSpeed, rightSpeed);
 }
 
-static const float KP = 0.6f;
-
 void motorLoop() 
 {
-    if (!motorCorrection) return;
-
-    static uint32_t prevMs = 0;
-    uint32_t currMs = millis();
-    if ((currMs - prevMs) < 50) {
-        // Serial.print("Left count: ");
-        // Serial.println(leftCount);
-        // Serial.print("Right count: ");
-        // Serial.println(rightCount);
-        return;   // Only adjuts every 50ms
-    }
-    prevMs = currMs;
-
     static int prevLeftCount = 0;
     static int prevRightCount = 0;
+    static int sum_error; 
+    static int sum_error_count;
+    static uint32_t prevMs = 0;
+    static float pwmAdjust = 0;
+
+    //Serial.print(motorCorrection);
+    if (!motorCorrection) return;
 
     int currLeftCount  = leftCount;
     int currRightCount = rightCount;
-
     int dl = currLeftCount - prevLeftCount;
     int dr = currRightCount - prevRightCount;
-
     prevLeftCount = currLeftCount;
     prevRightCount = currRightCount;
 
     int error = abs(dl) - abs(dr);        // error > 0 means left is faster
-    pwmAdjust += KP * error;                 
+    sum_error += error; 
+    sum_error_count++;
+    
+    uint32_t currMs = millis();
+    if ((currMs - prevMs) < 50) {
+        return;
+    }
+    Serial.println("============");
+    Serial.print("Left count: ");
+    Serial.println(dl);
+    Serial.print("Right count: ");
+    Serial.println(dr);
+    Serial.print("Error: ");
+    Serial.println(error);
+    Serial.print("Summed Error: ");
+    Serial.println(sum_error_count);
+    Serial.println("============");
 
+    
+    prevMs = currMs;
+    // Adjust PWM
+    pwmAdjust += KP * error;
+    pwmAdjust += KP * (sum_error/sum_error_count);
+    // Set new PWM
     int dir = (rightTargetSpeed >= 0) ? 1 : -1; // speedup & slowdown properly when moving in either direction
     setMotors(leftTargetSpeed, rightTargetSpeed + dir * (int)pwmAdjust);
+    // Reset summed error 
+    sum_error = 0;
+    sum_error_count = 0;
 }
 
 void motorStop() {
+    //motorCorrection = false;
     motorTargetSpeed(0, 0);
-    motorCorrection = false;
 }
 
 void motorForward(int speed) {
-    motorTargetSpeed(speed, speed);
     motorCorrection = true;
+    motorTargetSpeed(speed, speed);
 }
 
 // dir: 0 = CW, 1 = CCW
 void motorSpin(int speed, bool dir) {
-    motorTargetSpeed(dir ? -speed:speed, dir ? speed:-speed);
     motorCorrection = true;
+    motorTargetSpeed(dir ? -speed:speed, dir ? speed:-speed);
 }
 
 void motorTurn(int leftSpeed, int rightSpeed) {
-    motorTargetSpeed(leftSpeed, rightSpeed);
     motorCorrection = false;
+    motorTargetSpeed(leftSpeed, rightSpeed);
 }
-
