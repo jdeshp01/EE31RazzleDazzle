@@ -39,35 +39,35 @@ void webSocketSetup()
     webSocket.enableHeartbeat(15000, 3000, 2);
 }
 
-int count = 0; // Temp
 void webSocketLoop()
 {
     webSocket.loop(); // Calls webSocketEvent 
 
+
     /* Temporary WebSocket message pushing. */
-    count = count % 7;
-    if (authenticated && ((millis() - lastSendTime) >= 5000)) 
-    {
-        lastSendTime = millis();
+    // count = count % 7;
+    // if (authenticated && ((millis() - lastSendTime) >= 5000)) 
+    // {
+    //     lastSendTime = millis();
 
-        char myMessage[6] = "DJKP0";
-        myMessage[4] = count + '0';
+    //     char myMessage[6] = "DJKP0";
+    //     myMessage[4] = count + '0';
 
-        //Serial.print("Transmitted: ");
-        //Serial.println(myMessage);
-        webSocket.sendTXT(myMessage);
-        count++;
-    }
+    //     //Serial.print("Transmitted: ");
+    //     //Serial.println(myMessage);
+    //     webSocket.sendTXT(myMessage);
+    //     count++;
+    // }
 }
 
 void webSocketEvent(WStype_t type, uint8_t* payload, size_t length)
 {
     switch (type) {
         case WStype_CONNECTED: {
-        Serial.println("Connected to WebSocket server");
-        // First message must be an approved ID!
-        webSocket.sendTXT(CLIENT_ID);
-        break;
+            Serial.println("Connected to WebSocket server");
+            // First message must be an approved ID!
+            webSocket.sendTXT(CLIENT_ID);
+            break;
         }
         case WStype_TEXT: {
             /* Processing the message from WebSocket */
@@ -117,7 +117,12 @@ void webSocketEvent(WStype_t type, uint8_t* payload, size_t length)
     }
 }
 
-void webSocketSendCommand(int state) 
+// NEED TO UPDATE FOR FINAL DEMO
+void webSocketSendCommand() 
 {
+    char myMessage[17] = "BITBANGER:MOVE:1";
 
+    Serial.print("Transmitted: ");
+    Serial.println(myMessage);
+    webSocket.sendTXT(myMessage);
 }

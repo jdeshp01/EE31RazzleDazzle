@@ -12,9 +12,16 @@ void motorTurn(int leftSpeed, int rightSpeed);
 // WebSocket Functions
 void webSocketSetup();
 void webSocketLoop();
+void webSocketSendCommand();
 
 
 // State Machine Functions
 void stateMachineSetup();
 void stateMachineLoop();
+void stateMachineLoopTemp();
 void stateMachineMoveState(int newState);
+
+// IR Sensor & Color Sensor Functions
+void sensorSetup();
+void sensorLoop();
+bool senseIR();

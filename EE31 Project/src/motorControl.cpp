@@ -99,16 +99,15 @@ static void motorTargetSpeed(int leftSpeed, int rightSpeed)
 
 void motorLoop() 
 {
-    static int prevLeftCount = 0;
-    static int prevRightCount = 0;
-    static int sum_error; 
-    static int sum_error_count;
-    static uint32_t prevMs = 0;
-    static float pwmAdjust = 0;
-
     //Serial.print(motorCorrection);
     if (!motorCorrection) return;
 
+    static int prevLeftCount = 0;
+    static int prevRightCount = 0;
+    static uint32_t prevMs = 0;
+    static float pwmAdjust = 0;
+
+    
     int currLeftCount  = leftCount;
     int currRightCount = rightCount;
     int dl = currLeftCount - prevLeftCount;
@@ -117,39 +116,31 @@ void motorLoop()
     prevRightCount = currRightCount;
 
     int error = abs(dl) - abs(dr);        // error > 0 means left is faster
-    sum_error += error; 
-    sum_error_count++;
     
     uint32_t currMs = millis();
     if ((currMs - prevMs) < 50) {
         return;
     }
-    Serial.println("============");
-    Serial.print("Left count: ");
-    Serial.println(dl);
-    Serial.print("Right count: ");
-    Serial.println(dr);
-    Serial.print("Error: ");
-    Serial.println(error);
-    Serial.print("Summed Error: ");
-    Serial.println(sum_error_count);
-    Serial.println("============");
+    // Serial.println("============");
+    // Serial.print("Left count: ");
+    // Serial.println(dl);
+    // Serial.print("Right count: ");
+    // Serial.println(dr);
+    // Serial.print("Error: ");
+    // Serial.println(error);
 
     
     prevMs = currMs;
     // Adjust PWM
     pwmAdjust += KP * error;
-    pwmAdjust += KP * (sum_error/sum_error_count);
+
     // Set new PWM
     int dir = (rightTargetSpeed >= 0) ? 1 : -1; // speedup & slowdown properly when moving in either direction
     setMotors(leftTargetSpeed, rightTargetSpeed + dir * (int)pwmAdjust);
-    // Reset summed error 
-    sum_error = 0;
-    sum_error_count = 0;
 }
 
 void motorStop() {
-    //motorCorrection = false;
+    motorCorrection = false;
     motorTargetSpeed(0, 0);
 }
 
