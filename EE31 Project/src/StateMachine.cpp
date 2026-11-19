@@ -5,8 +5,9 @@
 
 #define NUM_STATES  7
 
-static int currState = 0;
 static int prevState = 0;
+static int currState = 0;
+
 volatile bool interrupt = false;
 unsigned long lastButtonTime = 0;
 const unsigned long releasetime = 200;
@@ -34,6 +35,10 @@ void stateMachineSetup()
 {
     //pinMode(BUTTON_PIN, INPUT_PULLUP);
     //attachInterrupt(digitalPinToInterrupt(BUTTON_PIN), buttonISR, FALLING);
+    strip.begin();
+    strip.setBrightness(50);
+    strip.setPixelColor(0, strip.Color(255, 0, 0));
+    strip.show();
 }
 
 void stateMachineMoveState(int newState) 
@@ -166,32 +171,52 @@ void stateMachineLoopTemp()
 {
     switch (currState) {
         case 0: // Off
-            strip.setPixelColor(0, strip.Color(255, 0, 0));
+            strip.setPixelColor(0, strip.Color(0, 0, 0));
+            strip.show();
+
             motorStop();
             prevState = currState;
+
+            delay(1000);
+            stateMachineMoveState(1);
             break;
 
         case 1: // Flash LED 
             if (currState != prevState) {
-                strip.setPixelColor(0, strip.Color(255, 127, 0));
+                // Flash LED Green for GO Bot 2
+                strip.setPixelColor(0, strip.Color(0, 255, 0));
+                strip.show();
                 delay(1000);
                 strip.setPixelColor(0, strip.Color(0, 0, 0));
+                strip.show();
 
                 webSocketSendCommand();
                 prevState = currState;
             }
-            
+            Serial.println("Waiting for GO command.");
+            delay(2000);
+            stateMachineMoveState(2); 
+
             break;
 
         case 2: // Move forward 5 seconds
-            motorForward(30);
-            delay(5000);
+            if (prevState != currState) {
+                prevState = currState;
 
-            currState = 0; 
+                strip.setPixelColor(0, strip.Color(0, 0, 255));
+                strip.show();
+
+                motorForward(30);
+                delay(5000);
+            }
+            motorStop();
+            Serial.println("Finished.");
+
             break;
 
         default:
             strip.setPixelColor(0, strip.Color(0, 0, 0));
+            strip.show();
             motorStop();
             break;
     }
