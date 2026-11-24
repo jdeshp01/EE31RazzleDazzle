@@ -5,14 +5,14 @@
 
 #define NUM_STATES  7
 
-static int prevState = 0;
-static int currState = 0;
-
-volatile bool interrupt = false;
-unsigned long lastButtonTime = 0;
-const unsigned long releasetime = 200;
+static volatile int prevState;
+static volatile int currState;
 
 Adafruit_NeoPixel strip(1, LED_PIN, NEO_GRB + NEO_KHZ800);
+
+// static volatile bool interrupt = false;
+// static unsigned long lastButtonTime = 0;
+// static const unsigned long releasetime = 200;
 
 // Interrupt
 // void IRAM_ATTR buttonISR() 
@@ -37,8 +37,11 @@ void stateMachineSetup()
     //attachInterrupt(digitalPinToInterrupt(BUTTON_PIN), buttonISR, FALLING);
     strip.begin();
     strip.setBrightness(50);
-    strip.setPixelColor(0, strip.Color(255, 0, 0));
+    strip.setPixelColor(0, strip.Color(0, 0, 0));
     strip.show();
+
+    prevState = -1;
+    currState = 0;
 }
 
 void stateMachineMoveState(int newState) 
@@ -170,36 +173,47 @@ void stateMachineLoop()
 void stateMachineLoopTemp() 
 {
     switch (currState) {
-        case 0: // Off
-            strip.setPixelColor(0, strip.Color(0, 0, 0));
-            strip.show();
+        case 0: { // Off
+            static uint32_t timer;
+            if (currState != prevState) {
+                prevState = currState;
 
-            motorStop();
-            prevState = currState;
+                strip.setPixelColor(0, strip.Color(255, 0, 0));
+                strip.show();
 
-            delay(1000);
-            stateMachineMoveState(1);
+                timer = millis();
+            }
+            // After 5 seconds, move to state 1
+            if ((millis() - timer) > 5000) {
+                stateMachineMoveState(1);
+            }
             break;
+        }
 
         case 1: // Flash LED 
             if (currState != prevState) {
+                prevState = currState;
+
                 // Flash LED Green for GO Bot 2
                 strip.setPixelColor(0, strip.Color(0, 255, 0));
                 strip.show();
-                delay(1000);
-                strip.setPixelColor(0, strip.Color(0, 0, 0));
-                strip.show();
+                // delay(500);
+                // strip.setPixelColor(0, strip.Color(0, 0, 0));
+                // strip.show();
 
                 webSocketSendCommand();
-                prevState = currState;
+                delay(500);
+                strip.setPixelColor(0, strip.Color(255, 0, 0));
+                strip.show();
             }
-            Serial.println("Waiting for GO command.");
-            delay(2000);
-            stateMachineMoveState(2); 
-
+            //Serial.println("Waiting for GO command.");
+            //delay(2000);
+            //stateMachineMoveState(2); 
             break;
 
-        case 2: // Move forward 5 seconds
+        case 2: { // Move forward 5 seconds
+            static uint32_t timer;
+
             if (prevState != currState) {
                 prevState = currState;
 
@@ -207,17 +221,18 @@ void stateMachineLoopTemp()
                 strip.show();
 
                 motorForward(30);
-                delay(5000);
+                //delay(5000);
+                //motorStop();
+                timer = millis();
             }
-            motorStop();
-            Serial.println("Finished.");
-
+            if ((millis() - timer) > 5000) {
+                motorStop();
+                Serial.println("Finished.");
+            }
             break;
+        }
 
         default:
-            strip.setPixelColor(0, strip.Color(0, 0, 0));
-            strip.show();
-            motorStop();
             break;
     }
 }

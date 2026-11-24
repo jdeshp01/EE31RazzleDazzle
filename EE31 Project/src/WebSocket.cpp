@@ -19,10 +19,8 @@ unsigned long lastSendTime = 0;
 
 void webSocketEvent(WStype_t type, uint8_t* payload, size_t length);
 
-
 void webSocketSetup()
 {
-    //Serial.begin(115200);
     WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
 
     while (WiFi.status() != WL_CONNECTED) {
@@ -42,22 +40,6 @@ void webSocketSetup()
 void webSocketLoop()
 {
     webSocket.loop(); // Calls webSocketEvent 
-
-
-    /* Temporary WebSocket message pushing. */
-    // count = count % 7;
-    // if (authenticated && ((millis() - lastSendTime) >= 5000)) 
-    // {
-    //     lastSendTime = millis();
-
-    //     char myMessage[6] = "DJKP0";
-    //     myMessage[4] = count + '0';
-
-    //     //Serial.print("Transmitted: ");
-    //     //Serial.println(myMessage);
-    //     webSocket.sendTXT(myMessage);
-    //     count++;
-    // }
 }
 
 void webSocketEvent(WStype_t type, uint8_t* payload, size_t length)
@@ -75,15 +57,15 @@ void webSocketEvent(WStype_t type, uint8_t* payload, size_t length)
             for (size_t i = 0; i < length; i++) {
                 message += (char)payload[i];
             }
-            // Serial.print("Received: ");
-            // Serial.println(message);
+            Serial.print("Received: ");
+            Serial.println(message);
 
             /* If the message has our code inside, take the last character, 
             which should be a number, and move to that state. */
             //Serial.println(message[0]);
             if (message.indexOf("DJKP") != -1) {
-                //Serial.print("Received: ");
-                //Serial.println(message);
+                Serial.print("Received DJKP: ");
+                Serial.println(message);
                 char c = message[message.length()-3];
                 if (c >= '0' && c <= '6') {
                     int value = c - 48;
