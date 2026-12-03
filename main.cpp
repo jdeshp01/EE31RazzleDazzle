@@ -125,7 +125,7 @@ void senseColor(){
   yellowr = analogReadMilliVolts(6);
   yellowm = analogReadMilliVolts(7);
   yellowl = analogReadMilliVolts(5);
-  Serial.printf("Yellow: %d\n", yellowl);
+  //Serial.printf("Yellow: %d\n", yellowr);
   //delay(1);
   digitalWrite(42,LOW);
   digitalWrite(41,HIGH);
@@ -134,7 +134,7 @@ void senseColor(){
   bluer = analogReadMilliVolts(6);
   bluem = analogReadMilliVolts(7);
   bluel = analogReadMilliVolts(5);
-  Serial.printf("Blue: %d\n", bluel);
+  //Serial.printf("Blue: %d\n", bluer);
   //delay(1);
   digitalWrite(42,LOW);
   digitalWrite(41,LOW);
@@ -144,30 +144,30 @@ void senseColor(){
   redm = analogReadMilliVolts(7);
   redl = analogReadMilliVolts(5);
   //delay(1);
-  Serial.printf("Red: %d\n", redl);
+  //Serial.printf("Red: %d\n", redr);
   digitalWrite(42,LOW);
   digitalWrite(41,LOW);
   digitalWrite(40,LOW);
-  if (redr > firstredr + 120 & bluer > firstbluer + 120 & yellowr > firstyellowr + 120){
+  if (redr > firstredr + 80){
     Serial.printf("YELLOW DETECTED RIGHT!\n");
     colors[2] = 2;
   }
-  else if (bluer > firstbluer + 60 & redr < firstredr + 100 /*& bluer - firstbluer - yellowr - firstyellowr > 40*/){
+  else if (bluer > firstbluer + 80){
     Serial.printf("BLUE DETECTED RIGHT!\n");
     colors[2] = 3;
   }
-  else if(redr > firstredr + 40 & redr - firstredr > yellowr - firstyellowr/*& yellowr > firstyellowr + 50 & bluer > firstbluer + 50*/){
+  else if(redr > firstredr + 20 & redr < firstredr + 80){
     Serial.printf("RED DETECTED RIGHT!\n");
     colors[2] = 1;
   }
   else{
     colors[2] = 0;
   }
-  if (redm > firstredm + 60 & bluem > firstbluem + 70 & yellowm > firstyellowm + 80 & bluem-yellowm < 100){
+  if (redm > firstredm + 120 & bluem > firstbluem + 30){
     Serial.printf("YELLOW DETECTED MIDDLE!\n");
     colors[1] = 2;
   }
-  else if(redm > firstredm + 70 & !(yellowm > firstyellowm + 90) & !(bluem > firstbluem + 100)){
+  else if(redm > firstredm + 40 & !(yellowm > firstyellowm + 20) & !(bluem > firstbluem + 100)){
     Serial.printf("RED DETECTED MIDDLE!\n");
     colors[1] = 1;
   }
@@ -178,13 +178,13 @@ void senseColor(){
   else{
     colors[1] = 0;
   }
-  if(redl > firstredl + 600 & !(bluel > firstbluel + 800)){
-    Serial.printf("RED DETECTED LEFT!\n");
-    colors[0] = 1;
-  }
-  else if (redl > firstredl + 900 & bluel > firstbluel + 900 & yellowl > firstyellowl + 900 & yellowl+50 > bluel){
+  if (redl > firstredl + 600 & !(bluel > firstbluel + 500)){
     Serial.printf("YELLOW DETECTED LEFT!\n");
     colors[0] = 2;
+  }
+  else if(redl > firstredl + 200 & !(bluel > firstbluel + 800) & !(yellowl > firstyellowl + 100)){
+    Serial.printf("RED DETECTED LEFT!\n");
+    colors[0] = 1;
   }
   else if (bluel > firstbluel + 800){
     Serial.printf("BLUE DETECTED LEFT!\n");
@@ -264,35 +264,39 @@ void turn(int speed1, int speed2){//left if speed1>speed2, right if speed2<speed
   setMotorSpeed(speed2,2,3,8);
 }
 
-void loop(){
-delay(100);
-senseColor();
-senseIR();
-/*if(senseIR()){
+void turnright90(){
+  spinright(50);
+  delay(690);
   stopMotor();
-  while(true){}
+}
+
+void lanefollow(int color){
+while(true){
+if(senseIR()){
+  stopMotor();
+  return;
 }
 senseColor();
-if(colors[1] == 1){
-    if(colors[0] == 1){
-      if(colors[2] == 1){
+if(colors[1] == color){
+    if(colors[0] == color){
+      if(colors[2] == color){
         driveForward(40);
       }
       else{
         turn(30,70);
       }
     }
-    else if(colors[2] == 1){
+    else if(colors[2] == color){
       turn(70,30);
     }
     else{
       driveForward(40);
     }
   }
-  else if(colors[2] == 1){
+  else if(colors[2] == color){
     turn(90,30);
   }
-  else if(colors[0] == 1){
+  else if(colors[0] == color){
     turn(30,90);
   }
   else if(colors[0] != 0 or colors[1] != 0 or colors[2] != 0){
@@ -300,6 +304,8 @@ if(colors[1] == 1){
   }
   else{
     stopMotor();
-  }*/
+  }
+}
 }
 
+void loop(){}
