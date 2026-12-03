@@ -22,6 +22,8 @@ void stateMachineLoopTemp();
 void stateMachineMoveState(int newState);
 
 // IR Sensor & Color Sensor Functions
-// void sensorSetup();
-// void sensorLoop();
-// bool senseIR();
+void sensorSetup();
+void sensorLoop();
+bool senseIR();
+bool sensorFindColor(int color);
+void sensorFollowColor(int x);

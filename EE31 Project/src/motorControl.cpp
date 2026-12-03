@@ -77,15 +77,15 @@ void motorSetup()
 // Signed speeds, -100..100 (positive = forward)
 static void setMotors(int leftSpeed, int rightSpeed)
 {
-    if (leftSpeed > 255) leftSpeed = 100;
-    else if (leftSpeed < -100) leftSpeed = -100;
-    if (rightSpeed > 100) rightSpeed = 100;
+    if (leftSpeed > 100)        leftSpeed = 100;
+    else if (leftSpeed < -100)  leftSpeed = -100;
+    if (rightSpeed > 100)       rightSpeed = 100;
     else if (rightSpeed < -100) rightSpeed = -100;
 
-    ledcWrite(LEFT_MOTOR_FORWARD_CHANNEL,   leftSpeed  > 0 ? ((((1 << RESOLUTION_BITS) - 1) * leftSpeed)   / 100) : 0);
-    ledcWrite(LEFT_MOTOR_BACKWARD_CHANNEL,  leftSpeed  < 0 ? ((((1 << RESOLUTION_BITS) - 1) * -leftSpeed)  / 100) : 0);
-    ledcWrite(RIGHT_MOTOR_FORWARD_CHANNEL,  rightSpeed > 0 ? ((((1 << RESOLUTION_BITS) - 1) * rightSpeed)  / 100) : 0);
-    ledcWrite(RIGHT_MOTOR_BACKWARD_CHANNEL, rightSpeed < 0 ? ((((1 << RESOLUTION_BITS) - 1) * -rightSpeed) / 100) : 0);
+    ledcWrite(LEFT_MOTOR_FORWARD_CHANNEL,   (leftSpeed  > 0) ? ((((1 << RESOLUTION_BITS) - 1) * leftSpeed)   / 100) : 0);
+    ledcWrite(LEFT_MOTOR_BACKWARD_CHANNEL,  (leftSpeed  < 0) ? ((((1 << RESOLUTION_BITS) - 1) * -leftSpeed)  / 100) : 0);
+    ledcWrite(RIGHT_MOTOR_FORWARD_CHANNEL,  (rightSpeed > 0) ? ((((1 << RESOLUTION_BITS) - 1) * rightSpeed)  / 100) : 0);
+    ledcWrite(RIGHT_MOTOR_BACKWARD_CHANNEL, (rightSpeed < 0) ? ((((1 << RESOLUTION_BITS) - 1) * -rightSpeed) / 100) : 0);
 }
 
 static void motorTargetSpeed(int leftSpeed, int rightSpeed) 

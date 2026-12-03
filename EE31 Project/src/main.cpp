@@ -8,19 +8,19 @@
 void setup() 
 {
     Serial.begin(115200);
+
     motorSetup();
     stateMachineSetup();
-    delay(10000);
-
+    //delay(5000);
     webSocketSetup();
-    //sensorSetup();
+    sensorSetup();
 }
 
 
 void loop() 
 {
     webSocketLoop(); // Continuously checks if a message from partner robot was sent.
-    stateMachineLoopTemp(); // Continuously runs the movement logic based on the current state.
+    stateMachineLoop(); // Continuously runs the movement logic based on the current state.
     //motorLoop(); // Continuously adjusts the right motor speed when the robot should move straight.
-    //sensorLoop(); // Continuously follows a color
+    sensorLoop(); // Continuously follows a color
 }
