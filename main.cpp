@@ -1,5 +1,8 @@
 
 #include <Arduino.h>
+#include <Adafruit_NeoPixel.h>
+#define NUM_STATES  6
+#define LED_PIN     38
 
 static int ambient = 110;
 static int colors[3] = {0,0,0}; // r=1, y=2, b=3,nc=0 left is index 0, right is index 2
@@ -21,6 +24,32 @@ static int firstredr;
 static int yellowr;
 static int bluer;
 static int redr;
+static volatile int prevState;
+static volatile int currState;
+
+void stateMachineMoveState(int newState) 
+{
+    if (newState >= 0 && newState < NUM_STATES) {
+        prevState = currState;
+        currState = newState;
+    }
+}
+
+Adafruit_NeoPixel strip(1, LED_PIN, NEO_GRB + NEO_KHZ800);
+
+void stateMachineSetup() 
+{
+    //pinMode(BUTTON_PIN, INPUT_PULLUP);
+    //attachInterrupt(digitalPinToInterrupt(BUTTON_PIN), buttonISR, FALLING);
+    strip.begin();
+    strip.setBrightness(50);
+    strip.setPixelColor(0, strip.Color(0, 0, 0));
+    strip.show();
+
+    prevState = -1;
+    currState = 0;
+}
+
 
 void initializeMotor(int pin, int freq, int channel, int bits){
   ledcSetup(channel, freq, bits);
@@ -61,9 +90,13 @@ void setup(){
       enable = false;
       for(int i = 0; i < 2000; i++){
         x1 = analogReadMilliVolts(4);
+        delay(1);
         x2 = analogReadMilliVolts(4);
+        delay(1);
         x3 = analogReadMilliVolts(4);
+        delay(1);
         x4 = analogReadMilliVolts(4);
+        delay(1);
         x = (x1+x2+x3+x4) >> 2;
         Serial.printf("Reading!, ambient = %d\n", x);
       }
@@ -99,12 +132,16 @@ void setup(){
   digitalWrite(42,LOW);
   digitalWrite(41,LOW);
   digitalWrite(40,LOW);
+  stateMachineSetup();
 }
 
 bool senseIR(){
   int x1 = analogReadMilliVolts(4);
+  delay(1);
   int x2 = analogReadMilliVolts(4);
+  delay(1);
   int x3 = analogReadMilliVolts(4);
+  delay(1);
   int x4 = analogReadMilliVolts(4);
   int x = (x1+x2+x3+x4) >> 2;
   //Serial.printf("Ambient: %d\n",ambient);
@@ -125,7 +162,7 @@ void senseColor(){
   yellowr = analogReadMilliVolts(6);
   yellowm = analogReadMilliVolts(7);
   yellowl = analogReadMilliVolts(5);
-  //Serial.printf("Yellow: %d\n", yellowr);
+  //Serial.printf("Yellow: %d\n", yellowm);
   //delay(1);
   digitalWrite(42,LOW);
   digitalWrite(41,HIGH);
@@ -134,7 +171,7 @@ void senseColor(){
   bluer = analogReadMilliVolts(6);
   bluem = analogReadMilliVolts(7);
   bluel = analogReadMilliVolts(5);
-  //Serial.printf("Blue: %d\n", bluer);
+  //Serial.printf("Blue: %d\n", bluem);
   //delay(1);
   digitalWrite(42,LOW);
   digitalWrite(41,LOW);
@@ -144,50 +181,50 @@ void senseColor(){
   redm = analogReadMilliVolts(7);
   redl = analogReadMilliVolts(5);
   //delay(1);
-  //Serial.printf("Red: %d\n", redr);
+  //Serial.printf("Red: %d\n", redm);
   digitalWrite(42,LOW);
   digitalWrite(41,LOW);
   digitalWrite(40,LOW);
   if (redr > firstredr + 80){
-    Serial.printf("YELLOW DETECTED RIGHT!\n");
+    //Serial.printf("YELLOW DETECTED RIGHT!\n");
     colors[2] = 2;
   }
   else if (bluer > firstbluer + 80){
-    Serial.printf("BLUE DETECTED RIGHT!\n");
+    //Serial.printf("BLUE DETECTED RIGHT!\n");
     colors[2] = 3;
   }
   else if(redr > firstredr + 20 & redr < firstredr + 80){
-    Serial.printf("RED DETECTED RIGHT!\n");
+    //Serial.printf("RED DETECTED RIGHT!\n");
     colors[2] = 1;
   }
   else{
     colors[2] = 0;
   }
-  if (redm > firstredm + 120 & bluem > firstbluem + 30){
-    Serial.printf("YELLOW DETECTED MIDDLE!\n");
+  if (redm > firstredm + 60 & bluem > firstbluem + 30){
+    //Serial.printf("YELLOW DETECTED MIDDLE!\n");
     colors[1] = 2;
   }
-  else if(redm > firstredm + 40 & !(yellowm > firstyellowm + 20) & !(bluem > firstbluem + 100)){
-    Serial.printf("RED DETECTED MIDDLE!\n");
+  else if(redm > firstredm + 15 & !(yellowm > firstyellowm + 20) & !(bluem > firstbluem + 100)){
+    //Serial.printf("RED DETECTED MIDDLE!\n");
     colors[1] = 1;
   }
   else if (bluem > firstbluem + 100){
-    Serial.printf("BLUE DETECTED MIDDLE!\n");
+    //Serial.printf("BLUE DETECTED MIDDLE!\n");
     colors[1] = 3;
   }
   else{
     colors[1] = 0;
   }
   if (redl > firstredl + 600 & !(bluel > firstbluel + 500)){
-    Serial.printf("YELLOW DETECTED LEFT!\n");
+    //Serial.printf("YELLOW DETECTED LEFT!\n");
     colors[0] = 2;
   }
-  else if(redl > firstredl + 200 & !(bluel > firstbluel + 800) & !(yellowl > firstyellowl + 100)){
-    Serial.printf("RED DETECTED LEFT!\n");
+  else if(redl > firstredl + 150 & !(bluel > firstbluel + 800) & !(yellowl > firstyellowl + 100)){
+    //Serial.printf("RED DETECTED LEFT!\n");
     colors[0] = 1;
   }
   else if (bluel > firstbluel + 800){
-    Serial.printf("BLUE DETECTED LEFT!\n");
+    //Serial.printf("BLUE DETECTED LEFT!\n");
     colors[0] = 3;
   }
   else{
@@ -195,22 +232,6 @@ void senseColor(){
   }
 }
 
-/*void setup() {
-  Serial.begin(115200);
-  delay(1000);
-  initializeMotor(3,1000,0,8);
-  initializeMotor(46,1000,1,8);
-  initializeMotor(10, 1000, 2, 8);
-  initializeMotor(9, 1000, 3, 8);
-  analogReadResolution(12);
-  analogSetPinAttenuation(5, ADC_6db);
-  analogSetPinAttenuation(6,ADC_6db);
-  analogSetPinAttenuation(7,ADC_6db);
-  analogSetPinAttenuation(4,ADC_0db);
-  pinMode(42,OUTPUT);//yellow
-  pinMode(41,OUTPUT);//blue
-  pinMode(40,OUTPUT);//red
-}*/
 
 void syncMotors(){
   ledcDetachPin(10);
@@ -264,12 +285,6 @@ void turn(int speed1, int speed2){//left if speed1>speed2, right if speed2<speed
   setMotorSpeed(speed2,2,3,8);
 }
 
-void turnright90(){
-  spinright(50);
-  delay(690);
-  stopMotor();
-}
-
 void lanefollow(int color){
 while(true){
 if(senseIR()){
@@ -308,4 +323,162 @@ if(colors[1] == color){
 }
 }
 
-void loop(){}
+void turnright90(){
+  spinleft(50);
+  delay(520);
+  stopMotor();
+}
+
+void stateMachineLoop() 
+{
+    switch (currState) {
+        case 0: { // Moves forward until hits a wall, switch to next state after
+
+            if (currState != prevState) {
+
+                strip.setPixelColor(0, strip.Color(255, 0, 0));
+                strip.show();
+                prevState = currState;
+
+                driveForward(60);
+            }
+            if (senseIR()){
+              stopMotor();
+              turnright90();
+              turnright90();
+              stopMotor();
+              stateMachineMoveState(1);
+            }
+            break;
+        }
+
+        case 1: { // 
+
+            if (currState != prevState) {
+                prevState = currState;
+
+                strip.setPixelColor(0, strip.Color(0, 255, 0));
+                strip.show();
+
+                driveForward(30);
+            }
+
+            senseColor();
+            if(colors[1] == 1){
+              delay(500);
+              stopMotor();
+              turnright90();//turnleft90
+              turnright90();
+              turnright90();
+              stopMotor();
+              stateMachineMoveState(2);
+            }
+
+            break;
+        }
+
+        case 2: {// Step 3
+
+             if (currState != prevState) {
+                prevState = currState;
+
+                strip.setPixelColor(0, strip.Color(255, 255, 0));
+                strip.show();
+
+            }
+
+            lanefollow(1);
+            turnright90();
+            stateMachineMoveState(3);
+
+            break;
+        }
+
+        case 3: { // Step 4, move to yellow lane
+
+            if (currState != prevState) {
+                prevState = currState;
+
+                strip.setPixelColor(0, strip.Color(0, 255, 0));
+                strip.show();
+                driveForward(40);
+            }
+            senseColor();
+            if(colors[0] == 2 && colors[1] == 2 && colors[2] == 2){
+              delay(500);
+              stopMotor();
+              turnright90();
+              stopMotor();
+              stateMachineMoveState(4);
+            }
+            
+
+            break;
+        }
+        case 4: {//Step 5, follow yellow lane
+          if (currState != prevState) {
+                strip.setPixelColor(0, strip.Color(0, 0, 255));
+                strip.show();
+                prevState = currState;
+              }
+          lanefollow(2);
+          turnright90();
+          turnright90();
+          turnright90();
+          stopMotor();
+          stateMachineMoveState(5);
+          break;
+        }
+        case 5: {//Step 5, drive forward until wall, then stop permanently
+          if (currState != prevState) {
+                 strip.setPixelColor(0, strip.Color(75, 0, 130));
+                 strip.show();
+                 prevState = currState;
+                 driveForward(60);
+             }
+             if(senseIR()){
+              stopMotor();
+             }
+             break;
+        }
+
+        default:
+            break;
+    }
+}
+
+void printColors(){
+  Serial.printf("SENSE\n");
+  if(colors[0] == 1){
+    Serial.printf("RED DETECTED LEFT!\n");
+  }
+  else if(colors[0] == 2){
+    Serial.printf("YELLOW DETECTED LEFT!\n");
+  }
+  else if(colors[0] == 3){
+    Serial.printf("BLUE DETECTED LEFT!\n");
+  }
+  if(colors[1] == 1){
+    Serial.printf("RED DETECTED MIDDLE!\n");
+  }
+  else if(colors[1] == 2){
+    Serial.printf("YELLOW DETECTED MIDDLE!\n");
+  }
+  else if(colors[1] == 3){
+    Serial.printf("BLUE DETECTED MIDDLE!\n");
+  }
+  if(colors[2] == 1){
+    Serial.printf("RED DETECTED RIGHT!\n");
+  }
+  else if(colors[2] == 2){
+    Serial.printf("YELLOW DETECTED RIGHT!\n");
+  }
+  else if(colors[2] == 3){
+    Serial.printf("BLUE DETECTED RIGHT!\n");
+  }
+}
+
+void loop(){
+  stateMachineLoop();
+}
+
