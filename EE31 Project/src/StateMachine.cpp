@@ -37,7 +37,7 @@ void stateMachineSetup()
     //attachInterrupt(digitalPinToInterrupt(BUTTON_PIN), buttonISR, FALLING);
     strip.begin();
     strip.setBrightness(50);
-    strip.setPixelColor(0, strip.Color(0, 0, 0));
+    strip.setPixelColor(0, strip.Color(0, 0, 255));
     strip.show();
 
     prevState = -1;
@@ -55,31 +55,19 @@ void stateMachineLoop()
 {
     switch (currState) {
         case 0: { // Moves forward until hits a wall, switch to next state after
-            static uint32_t timer;
-            static bool wallFound;
-
             if (currState != prevState) {
                 prevState = currState;
-                wallFound = 0;
-                timer = 0;
 
                 strip.setPixelColor(0, strip.Color(255, 0, 0));
                 strip.show();
 
-                motorForward(30);
+                motorForward(50);
             }
-            if (senseIR()) Serial.println("Wall");
 
-            // && senseIR()
-            if (!wallFound) {
-                wallFound = 1;
-                motorSpin(30, 1);
-                timer = millis();
-                // turn right or left 90 (BLOCKING)
-            }
-            // After 5 seconds, move to state 1
-            if (wallFound && (millis() - timer > 3000)) {
-                //currState = 1;
+            if (senseIR()) {
+                motorSpin(30, 0);
+                delay(900);
+                currState = 1;
             }
             break;
         }
@@ -98,6 +86,8 @@ void stateMachineLoop()
             }
 
             if ((millis() - timer) > 1000) {
+                motorSpin(30, 0);
+                delay(900);
                 currState = 2;
             }
 
@@ -105,13 +95,10 @@ void stateMachineLoop()
         }
 
         case 2: {// Step 3
-            static uint32_t timer;
-            static bool startTimer = false;
-
              if (currState != prevState) {
                 prevState = currState;
 
-                strip.setPixelColor(0, strip.Color(255, 255, 0));
+                strip.setPixelColor(0, strip.Color(0, 0, 255));
                 strip.show();
 
                 motorForward(30);
@@ -119,21 +106,14 @@ void stateMachineLoop()
 
             if (sensorFindColor(2)) { // blue = 2
                 motorSpin(30, 1); //Red robot turns left, blue turns right
-                timer = millis();
-                startTimer = true;
-            }
-
-            if (startTimer && ((millis() - timer) > 5000)) {
-               currState = 3;
+                delay(500);
+                currState = 3;
             }
 
             break;
         }
 
         case 3: { // Step 4, follow the blue (or red) line
-            static uint32_t timer;
-            static bool startTimer = false;
-
             if (currState != prevState) {
                 prevState = currState;
 
@@ -145,69 +125,73 @@ void stateMachineLoop()
 
             if (senseIR()) {
                 motorSpin(30, 1); //Red robot turns left, blue turns right
-                timer = millis();
-                startTimer = true;
+                delay(500);
+                currState = 4;
             }
-
-            if (startTimer && ((millis() - timer) > 5000)) {
-               currState = 4;
-            }
-
             break;
         }
 
-        // case 4: { // Step 5, move forward until you find the yellow line
+        case 4: { // Step 5, move forward until you find the yellow line
 
-        //     if (currState != prevState) {
-        //         strip.setPixelColor(0, strip.Color(0, 0, 255));
-        //         motorForward(30);
-        //     }
+            if (currState != prevState) {
+                prevState = currState;
 
-        //     if (sensorFind(yellow)) {
-        //         motorStop();
-        //         motorSpin(30, red ? 1 : 0); //Red robot turns left, blue turns right
-        //         delay(50); // BLOCKING
-        //         currState = 5;
-        //     }
-        //     break;
-        // }
+                strip.setPixelColor(0, strip.Color(0, 255, 0));
+                strip.show();
 
-        // case 5: {// Step 6 
+                motorForward(50);
+            }
 
-        //     if (currState != prevState) {
-        //         strip.setPixelColor(0, strip.Color(75, 0, 130));
-        //         sensorFollow(Yellow); // moves forward and follows the blue line
-        //     }
+            if (sensorFindColor(1)) {
+                motorSpin(30, 1); //Red robot turns left, blue turns right
+                delay(500); // BLOCKING
+                currState = 5;
+            }
+            break;
+        }
 
-        //     if (senseIR()) { // wall found
-        //         motorSpin(30, red ? 1 : 0); // red turns left
-        //         delay(50); // BLOCKING
-        //         currState = 6;
-        //     }
-        //     break;
-        // }
+        case 5: {// Step 6 
 
-        // case 6: {// Step 7: Move forward until you find the wall
+            if (currState != prevState) {
+                prevState = currState;
+
+                strip.setPixelColor(0, strip.Color(255, 255, 0));
+                strip.show();
+
+                sensorFollowColor(1); // follows yellow line
+            }
+
+            if (senseIR()) { // wall found
+                motorSpin(30, 1); // red turns left
+                delay(500); // BLOCKING
+                currState = 6;
+            }
+            break;
+        }
+
+        case 6: {// Step 7: Move forward until you find the wall
             
-        //     if (currState != prevState) {
-        //         strip.setPixelColor(0, strip.Color(148, 0, 211));
-        //         motorForward(30);
-        //     }
+            if (currState != prevState) {
+                prevState = currState;
 
-        //     if (senseIR()) {
-        //         motorStop();
-                
-        //         // turn right or left 90 (BLOCKING)
-        //         currState = 7;
-        //     }
-        //     break;
-        // }
+                strip.setPixelColor(0, strip.Color(255, 0, 0));
+                strip.show();
 
-        // case 7: {// END
-        //     strip.setPixelColor(0, strip.Color(0, 0, 0));
-        //     motorStop();
-        //     break;
-        // }
+                motorForward(50);
+            }
+
+            if (senseIR()) {
+                motorStop();
+                currState = 7;
+            }
+            break;
+        }
+
+        case 7: {// END
+            strip.setPixelColor(0, strip.Color(0, 0, 0));
+            motorStop();
+            break;
+        }
 
         default:
             break;

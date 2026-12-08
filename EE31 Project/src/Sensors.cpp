@@ -26,8 +26,6 @@ static int redr;
 
 static int color2follow; 
 
-bool senseIR();
-static void senseColor();
 
 void sensorFollowColor(int x) {
     color2follow = x;
@@ -45,7 +43,7 @@ void sensorSetup()
     pinMode(41, OUTPUT);//blue
     pinMode(40, OUTPUT);//red
 
-    bool enable = true;;
+    bool enable = true;
     while (enable) {
         int x1 = analogReadMilliVolts(4);
         int x2 = analogReadMilliVolts(4);

@@ -13,7 +13,7 @@ static volatile int leftCount  = 0;
 static volatile int rightCount = 0;
 static volatile uint8_t leftPrevAB  = 0;
 static volatile uint8_t rightPrevAB = 0;
-static volatile bool motorCorrection = true;
+static volatile bool motorCorrection;
 static volatile int leftTargetSpeed, rightTargetSpeed;
 static volatile float pwmAdjust = 0;
 static const int8_t COUNT_TABLE[16] = {
@@ -88,34 +88,38 @@ static void setMotors(int leftSpeed, int rightSpeed)
     ledcWrite(RIGHT_MOTOR_BACKWARD_CHANNEL, (rightSpeed < 0) ? ((((1 << RESOLUTION_BITS) - 1) * -rightSpeed) / 100) : 0);
 }
 
-static void motorTargetSpeed(int leftSpeed, int rightSpeed) 
-{
-    leftTargetSpeed = leftSpeed;
-    rightTargetSpeed = rightSpeed;
-    pwmAdjust = 0;
-    setMotors(leftSpeed, rightSpeed);
-}
-
 void motorLoop() 
 {
     static const float KP = 0.6f;
+    static uint32_t prevMs = 0;
     static int prevLeftCount = 0;
     static int prevRightCount = 0;
-    static uint32_t prevMs = 0;
-
-    //Serial.print(motorCorrection);
-    if (!motorCorrection) return;
-
+    
     uint32_t currMs = millis();
     if ((currMs - prevMs) < 50) return;
-    
-    int dl = leftCount - prevLeftCount;
-    int dr = rightCount - prevRightCount;
-    int error = abs(dl) - abs(dr);        // error > 0 means left is faster
 
+    noInterrupts();
+    int lc = leftCount;
+    int rc = rightCount;
+    interrupts();
+
+    // Return if no motor correction needed or less than 50 ms have passed
+    //Serial.print(motorCorrection);
+    if (!motorCorrection) {
+        pwmAdjust = 0;
+        prevMs = currMs;
+        prevLeftCount = lc;
+        prevRightCount = rc;
+        return;
+    } 
+    
+    // Motor Correction Algorithm
+    int dl = lc - prevLeftCount;
+    int dr = rc - prevRightCount;
+    int error = abs(dl) - abs(dr);        // error > 0 means left is faster
     // Adjust PWM
     pwmAdjust += KP * error;
-
+    pwmAdjust = constrain(pwmAdjust, -50, 50);
     // Set new PWM
     int dir = (rightTargetSpeed >= 0) ? 1 : -1; // speedup & slowdown properly when moving in either direction
     setMotors(leftTargetSpeed, rightTargetSpeed + dir * (int)pwmAdjust);
@@ -134,23 +138,33 @@ void motorLoop()
     prevRightCount = rightCount;
 }
 
-void motorStop() {
+void motorStop() 
+{
     motorCorrection = false;
-    motorTargetSpeed(0, 0);
+    setMotors(0, 0);
 }
 
-void motorForward(int speed) {
+void motorForward(int speed) 
+{
     motorCorrection = true;
-    motorTargetSpeed(speed, speed);
+    pwmAdjust = 0;
+    leftTargetSpeed = speed;
+    rightTargetSpeed = speed;
+    setMotors(speed, speed);
 }
 
 // dir: 0 = CW, 1 = CCW
-void motorSpin(int speed, bool dir) {
-    motorCorrection = true;
-    motorTargetSpeed(dir ? -speed:speed, dir ? speed:-speed);
+void motorSpin(int speed, bool dir) 
+{
+    motorCorrection = false;
+    pwmAdjust = 0;
+    leftTargetSpeed = dir ? -speed:speed;
+    rightTargetSpeed = dir ? speed:-speed;
+    setMotors(dir ? -speed:speed, dir ? speed:-speed);
 }
 
-void motorTurn(int leftSpeed, int rightSpeed) {
+void motorTurn(int leftSpeed, int rightSpeed) 
+{
     motorCorrection = false;
-    motorTargetSpeed(leftSpeed, rightSpeed);
+    setMotors(leftSpeed, rightSpeed);
 }
