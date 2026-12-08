@@ -25,5 +25,6 @@ void stateMachineMoveState(int newState);
 void sensorSetup();
 void sensorLoop();
 bool senseIR();
+void senseColor();
 bool sensorFindColor(int color);
 void sensorFollowColor(int x);

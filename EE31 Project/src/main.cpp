@@ -15,7 +15,7 @@ void setup()
 
     //delay(5000);
     //webSocketSetup();
-    motorForward(50);
+    //motorForward(50);
 }
 
 

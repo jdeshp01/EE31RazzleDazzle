@@ -34,10 +34,10 @@ void sensorFollowColor(int x) {
 void sensorSetup()
 {
     analogReadResolution(12);
+    analogSetPinAttenuation(4, ADC_0db);
     analogSetPinAttenuation(5, ADC_6db);
-    analogSetPinAttenuation(6,ADC_6db);
-    analogSetPinAttenuation(7,ADC_6db);
-    analogSetPinAttenuation(4,ADC_0db);
+    analogSetPinAttenuation(6, ADC_6db);
+    analogSetPinAttenuation(7, ADC_6db);
 
     pinMode(42, OUTPUT);//yellow
     pinMode(41, OUTPUT);//blue
@@ -138,43 +138,39 @@ void senseColor() {
     if (redr > firstredr + 80){
         //Serial.printf("YELLOW DETECTED RIGHT!\n");
         colors[2] = 2;
-    }
-    else if (bluer > firstbluer + 80){
-        //Serial.printf("BLUE DETECTED RIGHT!\n");
+    } else if (bluer > firstbluer + 80){
+        Serial.printf("BLUE DETECTED RIGHT!\n");
         colors[2] = 3;
-    }
-    else if(redr > firstredr + 20 & redr < firstredr + 80){
+    } else if(redr > firstredr + 20 && redr < firstredr + 80){
         //Serial.printf("RED DETECTED RIGHT!\n");
         colors[2] = 1;
-    }
-    else{
+    } else {
         colors[2] = 0;
     }
-    if (redm > firstredm + 120 & bluem > firstbluem + 30){
+
+    if (redm > firstredm + 60 & bluem > firstbluem + 30) {
         //Serial.printf("YELLOW DETECTED MIDDLE!\n");
         colors[1] = 2;
-    }
-    else if(redm > firstredm + 40 & !(yellowm > firstyellowm + 20) & !(bluem > firstbluem + 100)){
+    } else if(redm > firstredm + 15 & !(yellowm > firstyellowm + 20) & !(bluem > firstbluem + 100)){
         //Serial.printf("RED DETECTED MIDDLE!\n");
         colors[1] = 1;
-    }
-    else if (bluem > firstbluem + 100){
-        //Serial.printf("BLUE DETECTED MIDDLE!\n");
+    } else if (bluem > firstbluem + 100){
+        Serial.printf("BLUE DETECTED MIDDLE!\n");
         colors[1] = 3;
-    }
-    else{
+    } else{
         colors[1] = 0;
     }
+
     if (redl > firstredl + 600 & !(bluel > firstbluel + 500)){
         //Serial.printf("YELLOW DETECTED LEFT!\n");
         colors[0] = 2;
     }
-    else if(redl > firstredl + 200 & !(bluel > firstbluel + 800) & !(yellowl > firstyellowl + 100)){
+    else if(redl > firstredl + 150 & !(bluel > firstbluel + 800) & !(yellowl > firstyellowl + 100)){
         //Serial.printf("RED DETECTED LEFT!\n");
         colors[0] = 1;
     }
     else if (bluel > firstbluel + 800){
-        //Serial.printf("BLUE DETECTED LEFT!\n");
+        Serial.printf("BLUE DETECTED LEFT!\n");
         colors[0] = 3;
     }
     else{
@@ -191,17 +187,16 @@ void sensorLoop()
     if (colors[1] == color2follow) { // middle is good
         if (colors[0] == color2follow && colors[2] != color2follow) motorTurn(30,60); 
         else if (colors[0] != color2follow && colors[2] == color2follow) motorTurn(60,30);
-        else motorForward(30);
+        else motorForward(50);
     }
     else if (colors[2] == color2follow) motorTurn(90,30); // only right
     else if (colors[0] == color2follow) motorTurn(30,80); // only left
-    else motorSpin(30, 1);
 }
 
 bool sensorFindColor(int color) {
     senseColor();
 
-    if (colors[0] == color || colors[1] == color || colors[2] == color)
+    if (colors[1] == color || colors[0] == color || colors[2] == color)
         return true;
     return false;
 }
