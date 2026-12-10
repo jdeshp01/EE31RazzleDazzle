@@ -39,9 +39,9 @@ void sensorSetup()
     analogSetPinAttenuation(6, ADC_6db);
     analogSetPinAttenuation(7, ADC_6db);
 
-    pinMode(42, OUTPUT);//yellow
-    pinMode(41, OUTPUT);//blue
-    pinMode(40, OUTPUT);//red
+    pinMode(42, OUTPUT); //yellow
+    pinMode(41, OUTPUT); //blue
+    pinMode(40, OUTPUT); //red
 
     bool enable = true;
     while (enable) {
@@ -96,8 +96,8 @@ bool senseIR() {
     int x4 = analogReadMilliVolts(4);
     int x = (x1+x2+x3+x4) >> 2;
     //Serial.printf("Ambient: %d\n",ambient);
-    //Serial.printf("Reading: %d\n", x);
-    if (x > ambient + 200) {
+    Serial.printf("Reading: %d\n", x);
+    if (x > ambient + 200) { //200
         return true;
     } else {
         return false;
@@ -139,7 +139,7 @@ void senseColor() {
         //Serial.printf("YELLOW DETECTED RIGHT!\n");
         colors[2] = 2;
     } else if (bluer > firstbluer + 80){
-        Serial.printf("BLUE DETECTED RIGHT!\n");
+        //Serial.printf("BLUE DETECTED RIGHT!\n");
         colors[2] = 3;
     } else if(redr > firstredr + 20 && redr < firstredr + 80){
         //Serial.printf("RED DETECTED RIGHT!\n");
@@ -155,7 +155,7 @@ void senseColor() {
         //Serial.printf("RED DETECTED MIDDLE!\n");
         colors[1] = 1;
     } else if (bluem > firstbluem + 100){
-        Serial.printf("BLUE DETECTED MIDDLE!\n");
+        //Serial.printf("BLUE DETECTED MIDDLE!\n");
         colors[1] = 3;
     } else{
         colors[1] = 0;
@@ -170,7 +170,7 @@ void senseColor() {
         colors[0] = 1;
     }
     else if (bluel > firstbluel + 800){
-        Serial.printf("BLUE DETECTED LEFT!\n");
+        //Serial.printf("BLUE DETECTED LEFT!\n");
         colors[0] = 3;
     }
     else{
@@ -189,14 +189,17 @@ void sensorLoop()
         else if (colors[0] != color2follow && colors[2] == color2follow) motorTurn(60,30);
         else motorForward(50);
     }
-    else if (colors[2] == color2follow) motorTurn(90,30); // only right
-    else if (colors[0] == color2follow) motorTurn(30,80); // only left
+    else if (colors[2] == color2follow) motorTurn(90, 30); // only right
+    else if (colors[0] == color2follow) motorTurn(30, 90); // only left
 }
 
 bool sensorFindColor(int color) {
     senseColor();
 
-    if (colors[1] == color || colors[0] == color || colors[2] == color)
+    if (colors[1] == color || colors[0] == color || colors[2] == color) {
+        
+    }
+
         return true;
     return false;
 }

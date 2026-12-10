@@ -53,7 +53,8 @@ void motorSetup()
 
     ledcSetup(RIGHT_MOTOR_BACKWARD_CHANNEL, 1000, RESOLUTION_BITS);
     ledcAttachPin(RIGHT_MOTOR_BACKWARD_PIN, RIGHT_MOTOR_BACKWARD_CHANNEL);
-
+    motorStop();
+    
     // Pins for encoder. Encoder outputs are push-pull, so no pull-ups are needed.
     pinMode(LEFT_MOTOR_SIGNAL_A,  INPUT);
     pinMode(LEFT_MOTOR_SIGNAL_B,  INPUT);
@@ -70,8 +71,6 @@ void motorSetup()
     rightPrevAB = (digitalRead(RIGHT_MOTOR_SIGNAL_A) << 1) | digitalRead(RIGHT_MOTOR_SIGNAL_B);
     leftCount = 0;
     rightCount = 0;
-
-    motorStop();
 }
 
 // Signed speeds, -100..100 (positive = forward)

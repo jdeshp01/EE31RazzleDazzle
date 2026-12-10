@@ -37,7 +37,7 @@ void stateMachineSetup()
     //attachInterrupt(digitalPinToInterrupt(BUTTON_PIN), buttonISR, FALLING);
     strip.begin();
     strip.setBrightness(50);
-    strip.setPixelColor(0, strip.Color(0, 0, 255));
+    strip.setPixelColor(0, strip.Color(0, 0, 0));
     strip.show();
 
     prevState = -1;
@@ -58,35 +58,26 @@ void stateMachineLoop()
             if (currState != prevState) {
                 prevState = currState;
 
-                strip.setPixelColor(0, strip.Color(0, 255, 0));
+                strip.setPixelColor(0, strip.Color(0, 0, 0)); // red
                 strip.show();
 
                 delay(5000);
+
+                strip.setPixelColor(0, strip.Color(0, 255, 0)); // green
+                strip.show();
+                delay(1000);
+                strip.setPixelColor(0, strip.Color(0, 0, 0));
+                strip.show();
+
+                //webSocketSendCommand("BITBANGER:MOVE:0");
                 motorForward(50);
             }
 
             if (senseIR()) {
                 motorSpin(30, 0);
-                delay(800);
-                currState = 1;
-            }
-            break;
-        }
-
-        case 1: { // 
-            if (currState != prevState) {
-                prevState = currState;
-
-                strip.setPixelColor(0, strip.Color(0, 255, 0));
-                strip.show();
-
-                motorForward(50);
-                delay(500);
-                motorSpin(30,0);
-                delay(900);
+                delay(1500);
                 currState = 2;
             }
-
             break;
         }
 
@@ -101,6 +92,7 @@ void stateMachineLoop()
             }
 
             if (sensorFindColor(3)) { // blue = 3
+                webSocketSendCommand("BITBANGER:blue lane found");
                 delay(100);
                 motorSpin(30, 1); //Red robot turns left, blue turns right
                 delay(500);
@@ -112,9 +104,6 @@ void stateMachineLoop()
         case 3: { // Step 4: follow the blue line
             if (currState != prevState) {
                 prevState = currState;
-
-                strip.setPixelColor(0, strip.Color(0, 0, 255));
-                strip.show();
 
                 sensorFollowColor(3); // moves forward and follows the blue line
             }
@@ -129,9 +118,11 @@ void stateMachineLoop()
         }
 
         case 4: { // Step 5: move forward until you find the yellow line
+            static bool foundYellow; 
 
             if (currState != prevState) {
                 prevState = currState;
+                foundYellow = false;
 
                 strip.setPixelColor(0, strip.Color(255, 255, 0));
                 strip.show();
@@ -139,12 +130,15 @@ void stateMachineLoop()
                 motorForward(50);
             }
 
-            if (sensorFindColor(2)) { // Yellow = 2
-                delay(300); // move more onto the yellow line
+            if (!foundYellow && sensorFindColor(2)) { // Yellow = 2
+                delay(500); // move more onto the yellow line
                 motorSpin(30, 1); //turns left
                 delay(700);
-                currState = 5;
+                motorStop();
+                foundYellow = true;
+                //currState = 5; from websocket
             }
+
             break;
         }
 
@@ -153,9 +147,7 @@ void stateMachineLoop()
             if (currState != prevState) {
                 prevState = currState;
 
-                strip.setPixelColor(0, strip.Color(255, 255, 0));
-                strip.show();
-
+                //webSocketSendCommand("BITBANGER:acknowledged");
                 sensorFollowColor(2); // follows yellow line
             }
 
@@ -169,11 +161,10 @@ void stateMachineLoop()
         }
 
         case 6: {// Step 7: Move forward until you find the wall
-            
             if (currState != prevState) {
                 prevState = currState;
 
-                strip.setPixelColor(0, strip.Color(255, 0, 0));
+                strip.setPixelColor(0, strip.Color(0, 0, 0));
                 strip.show();
 
                 motorForward(50);
@@ -181,6 +172,7 @@ void stateMachineLoop()
 
             if (senseIR()) {
                 motorStop();
+                webSocketSendCommand("BITBANGER:bot returned");
                 currState = 7;
             }
             break;
@@ -198,69 +190,4 @@ void stateMachineLoop()
 }
 
 // Remotely Commanded Bot Motions (Bot 1)
-void stateMachineLoopTemp() 
-{
-    switch (currState) {
-        case 0: { // Off
-            static uint32_t timer;
-            if (currState != prevState) {
-                prevState = currState;
 
-                strip.setPixelColor(0, strip.Color(255, 0, 0));
-                strip.show();
-
-                timer = millis();
-            }
-            // After 5 seconds, move to state 1
-            if ((millis() - timer) > 5000) {
-                stateMachineMoveState(1);
-            }
-            break;
-        }
-
-        case 1: // Flash LED 
-            if (currState != prevState) {
-                prevState = currState;
-
-                // Flash LED Green for GO Bot 2
-                strip.setPixelColor(0, strip.Color(0, 255, 0));
-                strip.show();
-                // delay(500);
-                // strip.setPixelColor(0, strip.Color(0, 0, 0));
-                // strip.show();
-
-                webSocketSendCommand();
-                //delay(500);
-                strip.setPixelColor(0, strip.Color(255, 0, 0));
-                strip.show();
-            }
-            //Serial.println("Waiting for GO command.");
-            //delay(2000);
-            //stateMachineMoveState(2); 
-            break;
-
-        case 2: { // Move forward 5 seconds
-            static uint32_t timer;
-
-            if (prevState != currState) {
-                prevState = currState;
-
-                strip.setPixelColor(0, strip.Color(0, 0, 255));
-                strip.show();
-
-                motorForward(30);
-                //delay(5000);
-                //motorStop();
-                timer = millis();
-            }
-            if ((millis() - timer) > 5000) {
-                motorStop();
-                //Serial.println("Finished.");
-            }
-            break;
-        }
-
-        default:
-            break;
-    }
-}

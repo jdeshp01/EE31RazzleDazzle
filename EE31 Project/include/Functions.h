@@ -12,7 +12,7 @@ void motorTurn(int leftSpeed, int rightSpeed);
 // WebSocket Functions
 void webSocketSetup();
 void webSocketLoop();
-void webSocketSendCommand();
+void webSocketSendCommand(const char* message);
 
 
 // State Machine Functions

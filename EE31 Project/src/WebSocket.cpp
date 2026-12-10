@@ -100,11 +100,18 @@ void webSocketEvent(WStype_t type, uint8_t* payload, size_t length)
 }
 
 // NEED TO UPDATE FOR FINAL DEMO
-void webSocketSendCommand() 
+// void webSocketSendCommand() 
+// {
+//     char myMessage[17] = "BITBANGER:MOVE:1";
+//     //char myMessage[6] = "DJKP2";
+//     Serial.print("Transmitted: ");
+//     Serial.println(myMessage);
+//     webSocket.sendTXT(myMessage);
+// }
+
+void webSocketSendCommand(const char* message)
 {
-    //char myMessage[17] = "BITBANGER:MOVE:1";
-    char myMessage[6] = "DJKP2";
     Serial.print("Transmitted: ");
-    Serial.println(myMessage);
-    webSocket.sendTXT(myMessage);
+    Serial.println(message);
+    webSocket.sendTXT(message);
 }
