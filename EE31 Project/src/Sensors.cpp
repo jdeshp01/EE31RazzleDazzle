@@ -57,17 +57,18 @@ void sensorSetup()
         }
     }
 
-    digitalWrite(42,HIGH);
+    digitalWrite(42,HIGH); // yellow
     digitalWrite(41,LOW);
     digitalWrite(40,LOW);
     delay(3);
-    firstyellowr = analogReadMilliVolts(6);
-    firstyellowm = analogReadMilliVolts(7);
     firstyellowl = analogReadMilliVolts(5);
+    firstyellowm = analogReadMilliVolts(7);
+    firstyellowr = analogReadMilliVolts(6);
+    
     //Serial.printf("Yellow: %d\n", yellowr);
     //delay(1);
     digitalWrite(42,LOW);
-    digitalWrite(41,HIGH);
+    digitalWrite(41,HIGH); // blue
     digitalWrite(40,LOW);
     delay(3);
     firstbluer = analogReadMilliVolts(6);
@@ -105,36 +106,48 @@ bool senseIR() {
 }
 
 void senseColor() {
-    digitalWrite(42,HIGH);
-    digitalWrite(41,LOW);
-    digitalWrite(40,LOW);
+    digitalWrite(42, HIGH);
+    digitalWrite(41, LOW);
+    digitalWrite(40, LOW);
     delay(1);
     yellowr = analogReadMilliVolts(6);
     yellowm = analogReadMilliVolts(7);
     yellowl = analogReadMilliVolts(5);
-    //Serial.printf("Yellow: %d\n", yellowr);
-    //delay(1);
-    digitalWrite(42,LOW);
-    digitalWrite(41,HIGH);
-    digitalWrite(40,LOW);
+
+    digitalWrite(42, LOW);
+    digitalWrite(41, HIGH);
+    digitalWrite(40, LOW);
     delay(1);
     bluer = analogReadMilliVolts(6);
     bluem = analogReadMilliVolts(7);
     bluel = analogReadMilliVolts(5);
-    //Serial.printf("Blue: %d\n", bluer);
-    //delay(1);
-    digitalWrite(42,LOW);
-    digitalWrite(41,LOW);
-    digitalWrite(40,HIGH);
+    
+
+    digitalWrite(42, LOW);
+    digitalWrite(41, LOW);
+    digitalWrite(40, HIGH);
     delay(1);
     redr = analogReadMilliVolts(6);
     redm = analogReadMilliVolts(7);
     redl = analogReadMilliVolts(5);
-    //delay(1);
-    //Serial.printf("Red: %d\n", redr);
-    digitalWrite(42,LOW);
-    digitalWrite(41,LOW);
-    digitalWrite(40,LOW);
+
+    digitalWrite(42, LOW);
+    digitalWrite(41, LOW);
+    digitalWrite(40, LOW);
+
+    Serial.printf("Yellow L: %d\n", yellowl);
+    Serial.printf("Yellow M: %d\n", yellowm);
+    Serial.printf("Yellow R: %d\n", yellowr);
+
+    Serial.printf("Blue L: %d\n", bluel);
+    Serial.printf("Blue M: %d\n", bluem);
+    Serial.printf("Blue R: %d\n", bluer);
+
+    Serial.printf("Red L: %d\n", redl);
+    Serial.printf("Red M: %d\n", redm);
+    Serial.printf("Red R: %d\n", redr);
+
+    
     if (redr > firstredr + 80){
         //Serial.printf("YELLOW DETECTED RIGHT!\n");
         colors[2] = 2;
@@ -176,6 +189,10 @@ void senseColor() {
     else{
         colors[0] = 0;
     }
+
+    Serial.printf("Colors L: %d\n", colors[0]);
+    Serial.printf("Colors M: %d\n", colors[1]);
+    Serial.printf("Colors R: %d\n", colors[2]);
 }
 
 void sensorLoop() 
@@ -193,14 +210,17 @@ void sensorLoop()
     else if (colors[0] == color2follow) motorTurn(30, 90); // only left
 }
 
-bool sensorFindColor(int color) {
+bool sensorFindColor(int color) 
+{
     senseColor();
 
-    if (colors[1] == color || colors[0] == color || colors[2] == color) {
-        
+    if (colors[0] == color && colors[1] == color && colors[2] == color) {
+        delay(1);
+        senseColor();
+        if (colors[0] == color && colors[1] == color && colors[2] == color)
+        return true;
     }
 
-        return true;
     return false;
 }
 
