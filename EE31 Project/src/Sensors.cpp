@@ -97,7 +97,7 @@ bool senseIR() {
     int x4 = analogReadMilliVolts(4);
     int x = (x1+x2+x3+x4) >> 2;
     //Serial.printf("Ambient: %d\n",ambient);
-    Serial.printf("Reading: %d\n", x);
+    //Serial.printf("Reading: %d\n", x);
     if (x > ambient + 200) { //200
         return true;
     } else {
@@ -135,14 +135,23 @@ void senseColor() {
     digitalWrite(41, LOW);
     digitalWrite(40, LOW);
 
+    Serial.printf("First Yellow L: %d\n", firstyellowl);
+    Serial.printf("First Yellow M: %d\n", firstyellowm);
+    Serial.printf("First Yellow R: %d\n", firstyellowr);
     Serial.printf("Yellow L: %d\n", yellowl);
     Serial.printf("Yellow M: %d\n", yellowm);
     Serial.printf("Yellow R: %d\n", yellowr);
 
+    Serial.printf("First Blue L: %d\n", firstbluel);
+    Serial.printf("First Blue M: %d\n", firstbluem);
+    Serial.printf("First Blue R: %d\n", firstbluer);
     Serial.printf("Blue L: %d\n", bluel);
     Serial.printf("Blue M: %d\n", bluem);
     Serial.printf("Blue R: %d\n", bluer);
 
+    Serial.printf("First Red L: %d\n", firstredl);
+    Serial.printf("First Red M: %d\n", firstredm);
+    Serial.printf("First Red R: %d\n", firstredr);
     Serial.printf("Red L: %d\n", redl);
     Serial.printf("Red M: %d\n", redm);
     Serial.printf("Red R: %d\n", redr);
@@ -174,11 +183,11 @@ void senseColor() {
         colors[1] = 0;
     }
 
-    if (redl > firstredl + 600 & !(bluel > firstbluel + 500)){
+    if ((redl > firstredl + 600) && !(bluel > firstbluel + 500)){
         //Serial.printf("YELLOW DETECTED LEFT!\n");
         colors[0] = 2;
     }
-    else if(redl > firstredl + 150 & !(bluel > firstbluel + 800) & !(yellowl > firstyellowl + 100)){
+    else if((redl > firstredl + 150) && !(bluel > firstbluel + 800) && !(yellowl > firstyellowl + 100)){
         //Serial.printf("RED DETECTED LEFT!\n");
         colors[0] = 1;
     }
@@ -198,7 +207,12 @@ void senseColor() {
 void sensorLoop() 
 {
     if (color2follow == 0) return;
-    
+
+    static uint32_t prevMs = 0;
+    uint32_t currMs = millis();
+    if ((currMs - prevMs) < 20) return;
+
+
     senseColor();
     // following color 1
     if (colors[1] == color2follow) { // middle is good
@@ -208,19 +222,22 @@ void sensorLoop()
     }
     else if (colors[2] == color2follow) motorTurn(90, 30); // only right
     else if (colors[0] == color2follow) motorTurn(30, 90); // only left
+    else motorSpin(20, 0);
+
+    // Update
+    prevMs = currMs;
 }
 
 bool sensorFindColor(int color) 
 {
     senseColor();
-
-    if (colors[0] == color && colors[1] == color && colors[2] == color) {
-        delay(1);
-        senseColor();
-        if (colors[0] == color && colors[1] == color && colors[2] == color)
+    //colors[0] == color && 
+    if (colors[1] == color && colors[2] == color) {
+        // delay(1);
+        // senseColor();
+        // if (colors[0] == color && colors[1] == color && colors[2] == color)
         return true;
     }
-
     return false;
 }
 

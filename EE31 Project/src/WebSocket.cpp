@@ -16,11 +16,14 @@ const char* CLIENT_ID = "DJKP12345678";
 WebSocketsClient webSocket;
 bool authenticated = false;
 unsigned long lastSendTime = 0;
+bool connected;
 
 void webSocketEvent(WStype_t type, uint8_t* payload, size_t length);
 
 void webSocketSetup()
 {
+    connected = false;
+
     WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
 
     while (WiFi.status() != WL_CONNECTED) {
@@ -49,6 +52,7 @@ void webSocketEvent(WStype_t type, uint8_t* payload, size_t length)
             Serial.println("Connected to WebSocket server");
             // First message must be an approved ID!
             webSocket.sendTXT(CLIENT_ID);
+            connected = true;
             break;
         }
         case WStype_TEXT: {
@@ -99,15 +103,6 @@ void webSocketEvent(WStype_t type, uint8_t* payload, size_t length)
     }
 }
 
-// NEED TO UPDATE FOR FINAL DEMO
-// void webSocketSendCommand() 
-// {
-//     char myMessage[17] = "BITBANGER:MOVE:1";
-//     //char myMessage[6] = "DJKP2";
-//     Serial.print("Transmitted: ");
-//     Serial.println(myMessage);
-//     webSocket.sendTXT(myMessage);
-// }
 
 void webSocketSendCommand(const char* message)
 {

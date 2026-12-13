@@ -17,8 +17,8 @@ void webSocketSendCommand(const char* message);
 
 // State Machine Functions
 void stateMachineSetup();
-void stateMachineLoop();
-void stateMachineLoopTemp();
+void stateMachineLoop1();
+void stateMachineLoop2();
 void stateMachineMoveState(int newState);
 
 // IR Sensor & Color Sensor Functions
