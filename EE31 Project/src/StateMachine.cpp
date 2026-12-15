@@ -61,20 +61,20 @@ void stateMachineLoop1()
                 motorForward(50);
             }
 
-            static uint32_t prevMs = 0;
-            uint32_t currMs = millis();
-            if ((currMs - prevMs) < 20) break;
+            // static uint32_t prevMs = 0;
+            // uint32_t currMs = millis();
+            // if ((currMs - prevMs) < 20) break;
 
             if (sensorFindColor(3)) { // blue = 3
                 webSocketSendCommand("BITBANGER:blue lane found");
 
                 delay(100);
-                motorSpin(30, 1); //Red robot turns left, blue turns right
-                delay(500);
+                motorSpin(30, 1); // Bot 1 Turns left
+                delay(600);
                 //motorStop();
                 currState = 3;
             }
-            prevMs = currMs;
+            //prevMs = currMs;
             break;
         }
 
@@ -113,10 +113,10 @@ void stateMachineLoop1()
             if (!foundYellow && sensorFindColor(2)) { // Yellow = 2
                 delay(400); // move more onto the yellow line
                 motorSpin(30, 1); //turns left
-                delay(700);
+                delay(800);
                 motorStop();
                 foundYellow = true;
-                //currState = 5; from websocket
+                //currState = 5; // from websocket CHANGE FOR SOLO
             }
 
             prevMs = currMs;
@@ -135,13 +135,12 @@ void stateMachineLoop1()
                 strip.show();
 
                 sensorFollowColor(2); // follows yellow line
-
             }
 
             if (senseIR()) { // wall found
                 sensorFollowColor(0);
                 motorSpin(30, 1); // red turns left
-                delay(900); // BLOCKING
+                delay(800); // BLOCKING
                 motorStop();
                 currState = 6;
             }
@@ -208,7 +207,7 @@ void stateMachineLoop2()
                 strip.show();
 
                 motorStop();
-                currState = 1; // from websocket
+                //currState = 1; // from websocket
             }
 
             break;
@@ -295,7 +294,7 @@ void stateMachineLoop2()
                 delay(700);
                 motorStop();
                 foundYellow = true;
-                currState = 5; // from websocket
+                //currState = 5; // from websocket
             }
             prevMs = currMs;
 
@@ -320,7 +319,7 @@ void stateMachineLoop2()
             break;
         }
 
-        case 6: {// Step 7: Move forward until you find the wall
+        case 6: { // Step 7: Move forward until you find the wall
             if (currState != prevState) {
                 prevState = currState;
 

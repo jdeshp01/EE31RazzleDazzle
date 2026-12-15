@@ -110,7 +110,7 @@ void motorLoop()
         prevLeftCount = lc;
         prevRightCount = rc;
         return;
-    } 
+    }
     
     // Motor Correction Algorithm
     int dl = lc - prevLeftCount;

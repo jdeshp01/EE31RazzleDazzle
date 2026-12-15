@@ -38,7 +38,8 @@ void sensorSetup()
     analogSetPinAttenuation(5, ADC_6db);
     analogSetPinAttenuation(6, ADC_6db);
     analogSetPinAttenuation(7, ADC_6db);
-
+    delay(500);
+    
     pinMode(42, OUTPUT); //yellow
     pinMode(41, OUTPUT); //blue
     pinMode(40, OUTPUT); //red
@@ -135,26 +136,26 @@ void senseColor() {
     digitalWrite(41, LOW);
     digitalWrite(40, LOW);
 
-    Serial.printf("First Yellow L: %d\n", firstyellowl);
-    Serial.printf("First Yellow M: %d\n", firstyellowm);
-    Serial.printf("First Yellow R: %d\n", firstyellowr);
-    Serial.printf("Yellow L: %d\n", yellowl);
-    Serial.printf("Yellow M: %d\n", yellowm);
-    Serial.printf("Yellow R: %d\n", yellowr);
+    // Serial.printf("First Yellow L: %d\n", firstyellowl);
+    // Serial.printf("First Yellow M: %d\n", firstyellowm);
+    // Serial.printf("First Yellow R: %d\n", firstyellowr);
+    // Serial.printf("Yellow L: %d\n", yellowl);
+    // Serial.printf("Yellow M: %d\n", yellowm);
+    // Serial.printf("Yellow R: %d\n", yellowr);
 
-    Serial.printf("First Blue L: %d\n", firstbluel);
-    Serial.printf("First Blue M: %d\n", firstbluem);
-    Serial.printf("First Blue R: %d\n", firstbluer);
-    Serial.printf("Blue L: %d\n", bluel);
-    Serial.printf("Blue M: %d\n", bluem);
-    Serial.printf("Blue R: %d\n", bluer);
+    // Serial.printf("First Blue L: %d\n", firstbluel);
+    // Serial.printf("First Blue M: %d\n", firstbluem);
+    // Serial.printf("First Blue R: %d\n", firstbluer);
+    // Serial.printf("Blue L: %d\n", bluel);
+    // Serial.printf("Blue M: %d\n", bluem);
+    // Serial.printf("Blue R: %d\n", bluer);
 
-    Serial.printf("First Red L: %d\n", firstredl);
-    Serial.printf("First Red M: %d\n", firstredm);
-    Serial.printf("First Red R: %d\n", firstredr);
-    Serial.printf("Red L: %d\n", redl);
-    Serial.printf("Red M: %d\n", redm);
-    Serial.printf("Red R: %d\n", redr);
+    // Serial.printf("First Red L: %d\n", firstredl);
+    // Serial.printf("First Red M: %d\n", firstredm);
+    // Serial.printf("First Red R: %d\n", firstredr);
+    // Serial.printf("Red L: %d\n", redl);
+    // Serial.printf("Red M: %d\n", redm);
+    // Serial.printf("Red R: %d\n", redr);
 
     
     if (redr > firstredr + 80){
@@ -170,28 +171,28 @@ void senseColor() {
         colors[2] = 0;
     }
 
-    if (redm > firstredm + 60 & bluem > firstbluem + 30) {
+    if (redm > firstredm + 100) {
         //Serial.printf("YELLOW DETECTED MIDDLE!\n");
         colors[1] = 2;
-    } else if(redm > firstredm + 15 & !(yellowm > firstyellowm + 20) & !(bluem > firstbluem + 100)){
+    } else if(redm > firstredm + 25){
         //Serial.printf("RED DETECTED MIDDLE!\n");
         colors[1] = 1;
-    } else if (bluem > firstbluem + 100){
+    } else if (bluem > firstbluem + 150){
         //Serial.printf("BLUE DETECTED MIDDLE!\n");
         colors[1] = 3;
     } else{
         colors[1] = 0;
     }
 
-    if ((redl > firstredl + 600) && !(bluel > firstbluel + 500)){
+    if ((yellowl > firstyellowl + 100)){
         //Serial.printf("YELLOW DETECTED LEFT!\n");
         colors[0] = 2;
     }
-    else if((redl > firstredl + 150) && !(bluel > firstbluel + 800) && !(yellowl > firstyellowl + 100)){
+    else if((redl > firstredl + 200) && (redl < firstredl + 500)){
         //Serial.printf("RED DETECTED LEFT!\n");
         colors[0] = 1;
     }
-    else if (bluel > firstbluel + 800){
+    else if (bluel > firstbluel + 500){
         //Serial.printf("BLUE DETECTED LEFT!\n");
         colors[0] = 3;
     }
@@ -199,9 +200,9 @@ void senseColor() {
         colors[0] = 0;
     }
 
-    Serial.printf("Colors L: %d\n", colors[0]);
-    Serial.printf("Colors M: %d\n", colors[1]);
-    Serial.printf("Colors R: %d\n", colors[2]);
+    // Serial.printf("Colors L: %d\n", colors[0]);
+    // Serial.printf("Colors M: %d\n", colors[1]);
+    // Serial.printf("Colors R: %d\n", colors[2]);
 }
 
 void sensorLoop() 
@@ -230,14 +231,20 @@ void sensorLoop()
 
 bool sensorFindColor(int color) 
 {
+    int count = 0;
     senseColor();
-    //colors[0] == color && 
-    if (colors[1] == color && colors[2] == color) {
-        // delay(1);
-        // senseColor();
-        // if (colors[0] == color && colors[1] == color && colors[2] == color)
-        return true;
-    }
+    if (colors[0] == color) count++;
+    if (colors[1] == color) count++;
+    if (colors[2] == color) count++;
+    if (count >= 2) return true;
     return false;
+
+    // if (colors[0] == color && colors[1] == color && colors[2] == color) {
+    //     // delay(1);
+    //     // senseColor();
+    //     // if (colors[0] == color && colors[1] == color && colors[2] == color)
+    //     return true;
+    // }
+    // return false;
 }
 
